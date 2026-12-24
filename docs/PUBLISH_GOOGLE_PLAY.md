@@ -54,7 +54,7 @@ Without this, the app shows a browser address bar.
 - [ ] Check https://khatma-2d990.web.app/.well-known/assetlinks.json opens without a redirect.
 
 ## 5. Store listing
-- [ ] Icon: 512×512 PNG, 32-bit, up to 1 MB.
+- [ ] Icon: 512×512 PNG, 32-bit, up to 1 MB. `public/icon-512.png` is 24-bit, so convert it first.
 - [ ] Feature graphic: 1024×500, JPEG or 24-bit PNG, no transparency.
 - [ ] 2 to 8 phone screenshots, 9:16, each side 320–3840 px (1080×1920 works).
 - [ ] Contact email. Category: Books & Reference (suggestion).
@@ -112,7 +112,7 @@ Without this, the app shows a browser address bar.
 - [ ] Keep **12 or more opted in for 14 days in a row**. Someone who leaves and rejoins starts again.
 - [ ] Ask testers to use it, and note their feedback. The production application asks about it.
 
-Testers who already use the web app in Chrome should keep their khatmas, because the Play app shares Chrome's storage.
+Testers who already use the web app in Chrome should keep their khatmas, because the Play app shares Chrome's storage **(unconfirmed)**.
 
 ## 8. Production
 - [ ] Apply for **production access** and answer the questions about your test. Review usually takes 7 days or less.
@@ -154,7 +154,7 @@ Replace the bracketed parts.
 
 ## Sources
 - [Create a developer account](https://support.google.com/googleplay/android-developer/answer/6112435)
-- [Developer information shown on Play](https://support.google.com/googleplay/android-developer/answer/13628312)
+- [Required account information and what is public](https://support.google.com/googleplay/android-developer/answer/13628312)
 - [Testing rule for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [User-generated content](https://support.google.com/googleplay/android-developer/answer/9876937)
 - [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111)
