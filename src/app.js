@@ -336,5 +336,18 @@ async function start() {
   route();
 }
 
+// Size the app to what is really visible: the address bar and the keyboard both take space away.
+const view = window.visualViewport;
+function fitScreen() {
+  if (Math.abs(view.scale - 1) > 0.01 || !view.height) return; // Leave the layout alone while pinch-zoomed.
+  document.documentElement.style.setProperty('--visible', view.height + 'px');
+  document.documentElement.style.setProperty('--top', view.offsetTop + 'px');
+}
+if (view) {
+  view.addEventListener('resize', fitScreen);
+  view.addEventListener('scroll', fitScreen);
+  fitScreen();
+}
+
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('/sw.js');
 start();
