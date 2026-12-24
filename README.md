@@ -33,6 +33,9 @@ npm run deploy
 - `npm run deploy` publishes the app and the security rules. It does not change stored data.
 - For a different Firebase project: enable Anonymous sign-in, create a Firestore database, and put its ID in `.firebaserc` and its web config in `public/config.js`.
 
+## Google Play
+Steps to publish: [docs/PUBLISH_GOOGLE_PLAY.md](docs/PUBLISH_GOOGLE_PLAY.md)
+
 ## Commands
 ```sh
 npm install --legacy-peer-deps

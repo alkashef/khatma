@@ -5,3 +5,7 @@ public/app.js
 .firebase/
 .env*
 *serviceAccount*.json
+
+# Android signing secrets
+*.keystore
+signing-key-info.txt
