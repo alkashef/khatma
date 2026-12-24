@@ -35,13 +35,18 @@ const shot = process.env.SHOTS;
   await state(b, 1, 'free');
   await juz(b, 5).click(); await press(b, 'أحجز هذا الجزء');
   await state(a, 5, 'taken');
+  // The board shows status only; the holder's name appears when the juz is tapped (and stays escaped).
+  const tile = await juz(a, 5).innerText();
+  if (tile.includes('مريم') || !tile.includes('محجوز')) throw new Error('board tile: ' + tile);
   await juz(a, 5).click();
+  await a.locator('.sheet').getByText('<b>مريم</b>').waitFor();
   if (await a.getByRole('button', { name: 'أحجز هذا الجزء' }).count()) throw new Error('taken juz offered');
   await press(a, 'إغلاق');
   await juz(a, 7).click(); await press(a, 'أحجز هذا الجزء');
   await state(a, 7, 'taken');
   await juz(a, 7).click(); await press(a, 'أتممت القراءة');
   await state(b, 7, 'done');
+  if (!(await juz(b, 7).innerText()).includes('✓ مكتمل')) throw new Error('done tile text');
   await snap(a, '3-board');
   await juz(a, 5).click(); await a.waitForSelector('text=الحالة: لم يكتمل بعد'); await snap(a, '4-sheet'); await press(a, 'إغلاق');
   await a.getByText('تذكير عبر واتساب').click(); await snap(a, '5-remind');

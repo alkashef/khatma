@@ -122,7 +122,7 @@ footer.side { flex-direction: row; gap: 10px; }
 #app:has(.dua) .btn.plain { color: #fff; }
 .dua { width: 100%; padding: 14px 16px; border-radius: 20px; background: #fff; color: var(--ink); font: 21px/2 Amiri, serif; }
 
-#toast { position: fixed; z-index: 2; top: 16px; left: 16px; right: 16px; max-width: 448px; margin: 0 auto; background: var(--taken); color: var(--ink); border-radius: 14px; padding: 14px 16px; text-align: center; font-size: 14px; font-weight: 700; }
+#toast { position: fixed; z-index: 2; top: 16px; left: 16px; right: 16px; max-width: 448px; margin: 0 auto; background: #F8D0DA; color: var(--ink); border-radius: 14px; padding: 14px 16px; text-align: center; font-size: 14px; font-weight: 700; }
 
 @media (max-height: 760px) {
   header { padding: 10px 20px 14px; }

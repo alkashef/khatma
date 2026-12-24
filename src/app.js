@@ -196,8 +196,8 @@ function board(code, s, ui) {
     const state = !j ? 'free' : j.status;
     const own = j?.uid === data.uid ? ' own' : '';
     const label = !j ? 'متاح' : (j.status === 'done' ? 'أتمّه ' : 'محجوز لدى ') + j.name;
-    const who = !j ? 'متاح' : (j.status === 'done' ? '✓ ' : '') + j.name;
-    return `<button class="juz ${state}${own}" data-act="select" data-arg="${n}" aria-label="الجزء ${ar(n)}، ${esc(label)}"><b>${ar(n)}</b><span>${esc(who)}</span></button>`;
+    const who = !j ? 'متاح' : j.status === 'done' ? '✓ مكتمل' : 'محجوز'; // No names on the board.
+    return `<button class="juz ${state}${own}" data-act="select" data-arg="${n}" aria-label="الجزء ${ar(n)}، ${esc(label)}"><b>${ar(n)}</b><span>${who}</span></button>`;
   }).join('');
   let sheet = '';
   if (ui.selected) {
