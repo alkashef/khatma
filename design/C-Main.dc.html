@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>القائمة الواضحة</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Amiri&display=swap">
+<style>body{margin:0}a{color:#16325C;text-decoration:none}a:hover{color:#0F6B63}button,input{font-family:inherit}</style>
+</helmet>
+<div dir="rtl" style="position:relative;width:390px;height:844px;overflow:hidden;box-sizing:border-box;background:#fff;color:#111111;font-family:'IBM Plex Sans Arabic', sans-serif;display:flex;flex-direction:column">
+<div style="padding:20px 16px 12px;border-bottom:2px solid #111;display:flex;flex-direction:column;gap:12px"><div style="display:flex;align-items:center;gap:8px"><a href="C-Home.dc.html" aria-label="رجوع" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#111111;font-size:32px">›</a><h1 style="margin:0;font-family:Amiri, serif;font-size:32px">ختمة العائلة</h1></div><div style="font-size:18px">اكتمل <b>{{doneAr}}</b> من ٣٠ · المتاح <b>{{freeAr}}</b></div>
+<div style="display:flex;gap:8px"><button onClick="{{all.go}}" aria-pressed="{{all.on}}" style="flex:1;min-height:48px;border-radius:24px;border:2px solid #111;font-size:17px;font-weight:700;cursor:pointer;background:{{all.bg}};color:{{all.fg}}">الكل</button><button onClick="{{freeTab.go}}" aria-pressed="{{freeTab.on}}" style="flex:1;min-height:48px;border-radius:24px;border:2px solid #111;font-size:17px;font-weight:700;cursor:pointer;background:{{freeTab.bg}};color:{{freeTab.fg}}">المتاح</button><button onClick="{{mineTab.go}}" aria-pressed="{{mineTab.on}}" style="flex:1;min-height:48px;border-radius:24px;border:2px solid #111;font-size:17px;font-weight:700;cursor:pointer;background:{{mineTab.bg}};color:{{mineTab.fg}}">أجزائي</button></div></div>
+<div style="flex:1;min-height:0;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{juz}}" as="j" hint-placeholder-count="8"><button onClick="{{j.open}}" aria-label="{{j.aria}}" style="flex:none;min-height:68px;border-radius:12px;padding:0 16px;display:flex;align-items:center;gap:16px;text-align:right;cursor:pointer;background:{{j.bg}};color:{{j.fg}};border:{{j.border}}"><span style="font-family:Amiri, serif;font-size:34px;width:44px">{{j.n}}</span><span style="flex:1;font-size:19px">{{j.who}}</span><b style="font-size:16px">{{j.word}}</b></button></sc-for></div>
+<div style="padding:12px 16px;border-top:1px solid #C9C9C9"><button style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#14532D;color:#fff;width:100%">تذكير عبر واتساب</button></div>
+<sc-if value="{{isOpen}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;flex-direction:column;justify-content:flex-end">
+<div role="dialog" aria-label="تفاصيل الجزء" style="background:#fff;color:#111111;border-radius:24px 24px 0 0;padding:24px 20px;display:flex;flex-direction:column;gap:12px">
+<h2 style="margin:0;font-size:28px">الجزء {{selN}}</h2><div>{{selInfo}}</div>
+<sc-if value="{{canTake}}" hint-placeholder-val="{{true}}"><button onClick="{{take}}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#14532D;color:#fff">أحجز هذا الجزء</button></sc-if>
+<sc-if value="{{isMine}}" hint-placeholder-val="{{false}}"><button onClick="{{finish}}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#14532D;color:#fff">أتممت القراءة</button></sc-if>
+<sc-if value="{{isMine}}" hint-placeholder-val="{{false}}"><button onClick="{{free}}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#fff;color:#111111;border:2px solid #111111">التخلي عن الجزء</button></sc-if>
+<sc-if value="{{myDone}}" hint-placeholder-val="{{false}}"><button onClick="{{take}}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#fff;color:#111111;border:2px solid #111111">تراجع عن الإتمام</button></sc-if>
+<button onClick="{{close}}" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;border:0;font-size:17px;font-weight:700;cursor:pointer;box-sizing:border-box;min-height:60px;font-size:20px;background:#fff;color:#111111;border:2px solid #111111;border:0">إغلاق</button>
+</div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  state = { sel: 0, st: null };
+  seed() {
+    const s = {};
+    [1,2,3,4,6,9,10,15,30].forEach(n => s[n] = ['d', ['أحمد','مريم','خالد','سارة'][n % 4]]);
+    [5,8,11,16,22,29].forEach((n,i) => s[n] = ['t', ['يوسف','هدى','عمر'][i % 3]]);
+    s[7] = ['t','أنت'];
+    return s;
+  }
+  renderVals() {
+    const st = this.state.st || this.seed(), sel = this.state.sel;
+    const ar = n => n.toLocaleString('ar-EG');
+    const set = v => () => { const c = { ...st }; if (v) c[sel] = [v,'أنت']; else delete c[sel]; this.setState({ st: c, sel: 0 }); };
+    const juz = Array.from({ length: 30 }, (_, i) => {
+      const n = i + 1, e = st[n], mine = e && e[1] === 'أنت';
+      const label = !e ? 'متاح' : (e[0] === 'd' ? '✓ ' : '') + e[1];
+      const word = !e ? 'متاح' : e[0] === 'd' ? 'مكتمل ✓' : 'محجوز';
+      return { n: ar(n), label, word, show: (this.state.f || 'all') === 'all' || (this.state.f === 'free' ? !e : mine), who: e ? e[1] : 'اضغط للحجز', aria: 'الجزء ' + ar(n) + '، ' + label,
+        bg: mine ? '#FDF0C8' : '#fff',
+        fg: !e ? '#14532D' : '#111111',
+        border: mine ? '3px solid #111111' : '1px solid #C9C9C9',
+        open: () => this.setState({ sel: n }) };
+    });
+    const vals = Object.values(st), done = vals.filter(e => e[0] === 'd').length;
+    const e = st[sel], mine = !!e && e[1] === 'أنت';
+    const f = this.state.f || 'all', tab = k => ({ go: () => this.setState({ f: k }), bg: f === k ? '#111111' : '#fff', fg: f === k ? '#fff' : '#111111', on: f === k });
+    return { all: tab('all'), freeTab: tab('free'), mineTab: tab('mine'), juz: juz.filter(j => j.show), doneAr: ar(done), freeAr: ar(30 - vals.length), pct: (done / 30 * 100) + '%',
+      isOpen: sel > 0, selN: ar(sel),
+      selInfo: !e ? 'هذا الجزء متاح للقراءة' : e[0] === 'd' ? 'أتمّ قراءته: ' + e[1] : 'محجوز لدى: ' + e[1],
+      canTake: !e, isMine: mine && e[0] === 't', myDone: mine && e[0] === 'd',
+      take: set('t'), finish: set('d'), free: set(null), close: () => this.setState({ sel: 0 }) };
+  }
+}
+</script>
+</body>
+</html>

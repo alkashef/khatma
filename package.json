@@ -1,0 +1,21 @@
+{
+  "name": "khatma",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --minify --format=iife --outfile=public/app.js",
+    "emulators": "firebase emulators:start --project demo-khatma",
+    "deploy": "npm run build && firebase deploy"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "esbuild": "^0.28.2",
+    "firebase-tools": "^14.27.0"
+  }
+}

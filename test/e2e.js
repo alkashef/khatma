@@ -1,0 +1,127 @@
+const { chromium, devices } = require('playwright');
+const shot = process.env.SHOTS;
+(async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  const open = async () => {
+    const context = await browser.newContext({ ...devices['Pixel 7'], locale: 'ar-EG' });
+    const page = await context.newPage();
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('dialog', d => d.accept());
+    await page.goto('http://localhost:5000/');
+    return page;
+  };
+  const snap = (p, n) => shot && p.screenshot({ path: `${shot}/${n}.png` });
+  const juz = (p, n) => p.locator(`.juz[data-arg="${n}"]`);
+  const press = (p, name) => p.getByRole('button', { name, exact: true }).click();
+  const state = async (p, n, cls) => p.waitForSelector(`.juz.${cls}[data-arg="${n}"]`);
+
+  const a = await open(), b = await open();
+  await snap(a, '1-home');
+  await a.getByText('إنشاء ختمة جديدة').click();
+  await a.fill('#title', 'ختمة العائلة');
+  await a.fill('#dedication', 'روح الوالد');
+  await a.fill('#endDate', '2027-03-09');
+  await a.fill('#name', 'المنظم');
+  await press(a, 'إنشاء الختمة');
+  await a.waitForURL(/share/);
+  const code = a.url().match(/k\/(\w+)/)[1];
+  await snap(a, '2-share');
+  await a.getByText('الذهاب إلى لوحة الأجزاء').click();
+
+  await b.goto('http://localhost:5000/#/join/' + code);
+  await b.fill('#name', '<b>مريم</b>');
+  await press(b, 'انضمام');
+  await state(b, 1, 'free');
+  await juz(b, 5).click(); await press(b, 'أحجز هذا الجزء');
+  await state(a, 5, 'taken');
+  await juz(a, 5).click();
+  if (await a.getByRole('button', { name: 'أحجز هذا الجزء' }).count()) throw new Error('taken juz offered');
+  await press(a, 'إغلاق');
+  await juz(a, 7).click(); await press(a, 'أحجز هذا الجزء');
+  await state(a, 7, 'taken');
+  await juz(a, 7).click(); await press(a, 'أتممت القراءة');
+  await state(b, 7, 'done');
+  await snap(a, '3-board');
+  await juz(a, 5).click(); await a.waitForSelector('text=الحالة: لم يكتمل بعد'); await snap(a, '4-sheet'); await press(a, 'إغلاق');
+  await a.getByText('تذكير عبر واتساب').click(); await snap(a, '5-remind');
+  await a.goBack();
+  await a.getByText('إدارة').click(); await a.waitForSelector('text=المشاركون'); await snap(a, '6-manage');
+  await press(a, 'إتاحة');
+  await a.goto(`http://localhost:5000/#/k/${code}`);
+  await state(b, 5, 'free');
+
+  // Optional phone number: rejected without a country code, accepted in Arabic digits, seen by the organizer only.
+  const m = await open();
+  await m.goto('http://localhost:5000/#/join/' + code);
+  await m.fill('#name', 'خالد');
+  await m.fill('#phone', '01012345678');
+  await press(m, 'انضمام');
+  await m.waitForSelector('text=اكتب الرقم مع رمز الدولة');
+  await m.fill('#phone', '+٤٤ ٠٧٧٠٠ ٩٠٠-١٢٣');
+  await press(m, 'انضمام');
+  await state(m, 1, 'free');
+  await a.getByText('إدارة').click();
+  await a.waitForSelector('text=+447700900123');
+  const pendingSection = a.locator('details[data-k="pending"]');
+  await pendingSection.locator('summary').click();
+  await juz(m, 9).click(); await press(m, 'أحجز هذا الجزء');
+  await a.waitForSelector('text=أجزاء لم تكتمل (١)');
+  if (await pendingSection.getAttribute('open') !== null) throw new Error('folded section reopened on live update');
+  await a.evaluate(() => { window.open = u => { window.sent = u; }; });
+  await press(a, 'تذكير');
+  const sent = await a.evaluate(() => window.sent);
+  if (!sent.startsWith('https://wa.me/447700900123?text=')) throw new Error('bad reminder link ' + sent);
+  if (!decodeURIComponent(sent).includes('تذكير بقراءة الجزء ٩')) throw new Error('reminder lacks the juz');
+  await juz(m, 9).click(); await press(m, 'التخلي عن الجزء');
+  await state(m, 9, 'free');
+  await m.getByText('رقم هاتفك').click();
+  await m.waitForSelector('#phone');
+  if (await m.inputValue('#phone') !== '+447700900123') throw new Error('number not prefilled');
+  await press(m, 'حذف الرقم');
+  await a.waitForSelector('text=+447700900123', { state: 'detached' });
+  await a.goto(`http://localhost:5000/#/k/${code}`);
+  await state(a, 5, 'free');
+
+  for (let n = 1; n <= 30; n++) {
+    if (n === 7) continue;
+    await juz(a, n).click(); await press(a, 'أحجز هذا الجزء'); await state(a, n, 'taken');
+    await juz(a, n).click(); await press(a, 'أتممت القراءة');
+    if (n < 30) await state(a, n, 'done');
+  }
+  await a.waitForURL(/done/);
+  await snap(a, '7-done');
+  await a.getByRole('link', { name: 'الصفحة الرئيسية' }).click();
+  await a.waitForSelector('.hero');
+  for (const page of ['', '/share', '/remind', '/manage', '/done']) {
+    await a.goto(`http://localhost:5000/#/k/${code}${page}`);
+    await a.getByRole('link', { name: 'الصفحة الرئيسية' }).click();
+    await a.waitForSelector('.hero');
+  }
+  for (const path of ['create', 'join']) {
+    await a.goto(`http://localhost:5000/#/${path}`);
+    await a.getByRole('link', { name: 'الصفحة الرئيسية' }).click();
+    await a.waitForSelector('.hero');
+  }
+
+  await a.goto(`http://localhost:5000/#/k/${code}/manage`);
+  await a.locator('.manage .card', { hasText: 'مريم' }).getByRole('button', { name: 'إزالة' }).click();
+  await b.waitForURL(/join/);
+  await b.fill('#name', 'مريم'); await press(b, 'انضمام');
+  await b.waitForSelector('text=هذا الإجراء غير مسموح');
+  await a.goto('http://localhost:5000/'); await a.waitForSelector('.card'); await snap(a, '8-home');
+  // Delete: the organizer only, and everyone's screen follows.
+  await a.waitForSelector('text=المشاركون: ٢');
+  await m.goto('http://localhost:5000/'); await m.waitForSelector('text=المشاركون: ٢');
+  if (await m.getByRole('button', { name: /^حذف/ }).count()) throw new Error('member offered delete');
+  await m.goto(`http://localhost:5000/#/k/${code}`); await state(m, 1, 'done');
+  await a.getByRole('button', { name: /^حذف/ }).click();
+  await a.waitForSelector('text=لا ختمات بعد');
+  await m.waitForSelector('text=حُذفت هذه الختمة');
+  await m.waitForSelector('text=لا ختمات بعد');
+  await b.goto('http://localhost:5000/#/join/ZZZZZZZZ');
+  await b.waitForSelector('text=لا توجد ختمة بهذا الرمز');
+  await browser.close();
+  if (errors.length) throw new Error(errors.join('\n'));
+  console.log('E2E PASS');
+})().catch(e => { console.error(e); process.exit(1); });

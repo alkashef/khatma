@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /khatmas/{code} {
+      function signed() { return request.auth != null; }
+      function path() { return /databases/$(db)/documents/khatmas/$(code); }
+      function khatma() { return get(path()).data; }
+      function owner() { return signed() && khatma().owner == request.auth.uid; }
+      function member() { return signed() && exists(/databases/$(db)/documents/khatmas/$(code)/members/$(request.auth.uid)); }
+      function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+
+      // The code is the invitation: anyone holding it can preview the khatma. Listing is never allowed.
+      allow get: if signed();
+      allow create: if signed()
+        && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['title', 'dedication', 'endDate', 'owner', 'status', 'createdAt'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.status == 'open'
+        && text(request.resource.data.title, 1, 60)
+        && text(request.resource.data.dedication, 0, 80)
+        && text(request.resource.data.endDate, 0, 10)
+        && request.resource.data.createdAt == request.time;
+      allow update: if owner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['open', 'closed'];
+
+      allow delete: if owner();
+
+      match /members/{uid} {
+        allow read: if member() || (signed() && request.auth.uid == uid);
+        allow create, update: if signed() && request.auth.uid == uid
+          && existsAfter(path())
+          && !exists(/databases/$(db)/documents/khatmas/$(code)/banned/$(uid))
+          && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
+          && text(request.resource.data.name, 1, 30);
+        allow delete: if owner();
+      }
+
+      // Phone numbers are optional and private: their owner and the organizer only.
+      match /phones/{uid} {
+        allow get: if signed() && (request.auth.uid == uid || owner());
+        allow list: if owner();
+        allow create, update: if signed() && request.auth.uid == uid
+          && existsAfter(/databases/$(db)/documents/khatmas/$(code)/members/$(uid))
+          && request.resource.data.keys().hasOnly(['phone'])
+          && request.resource.data.phone is string
+          && request.resource.data.phone.matches('^[+][1-9][0-9]{7,14}$');
+        allow delete: if owner() || (signed() && request.auth.uid == uid);
+      }
+
+      match /banned/{uid} {
+        allow read, write: if owner();
+      }
+
+      match /juz/{n} {
+        function open() { return khatma().status == 'open'; }
+        function mine() { return member() && resource.data.uid == request.auth.uid; }
+        allow read: if member();
+        // Creating an existing juz' counts as an update, so two people cannot hold the same one.
+        allow create: if member() && open()
+          && n.matches('^([1-9]|[12][0-9]|30)$')
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'status', 'claimedAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == get(/databases/$(db)/documents/khatmas/$(code)/members/$(request.auth.uid)).data.name
+          && request.resource.data.status == 'taken'
+          && request.resource.data.claimedAt == request.time;
+        allow update: if mine() && open()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
+          && request.resource.data.status in ['taken', 'done']
+          // Screens date a completion from doneAt, so it must be the server's clock or absent.
+          && (request.resource.data.status == 'done'
+            ? request.resource.data.doneAt == request.time
+            : !('doneAt' in request.resource.data));
+        allow delete: if owner() || (mine() && open());
+      }
+    }
+  }
+}
