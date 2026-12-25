@@ -1,9 +1,9 @@
 {
   "name": "khatma",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "",
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --format=iife --outfile=public/app.js",
+    "build": "esbuild src/app.js --bundle --minify --format=iife --define:BUILT=\\\"$(date -u +%F)\\\" --outfile=public/app.js",
     "emulators": "firebase emulators:start --project demo-khatma",
     "deploy": "npm run build && firebase deploy"
   },

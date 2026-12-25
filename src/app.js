@@ -1,4 +1,7 @@
 import * as data from './data.js';
+import { version } from '../package.json';
+
+const SOURCE = 'https://github.com/alkashef/khatma';
 
 const root = document.getElementById('app');
 const DUA = 'اللَّهُمَّ اغْفِرْ لِحَيِّنَا وَمَيِّتِنَا، وَصَغِيرِنَا وَكَبِيرِنَا، وَذَكَرِنَا وَأُنْثَانَا، وَشَاهِدِنَا وَغَائِبِنَا، اللَّهُمَّ مَنْ أَحْيَيْتَهُ مِنَّا فَأَحْيِهِ عَلَى الْإِيمَانِ، وَمَنْ تَوَفَّيْتَهُ مِنَّا فَتَوَفَّهُ عَلَى الْإِسْلَامِ';
@@ -85,7 +88,7 @@ async function home(alive) {
     if (await act(() => data.deleteKhatma(c))) { mine.remove(c); toast('حُذفت الختمة'); route(); }
   };
   let admin = false;
-  const draw = cards => screen(`<div class="hero">${star(96)}<h1>ختمة</h1><p>نختم القرآن معًا</p></div>
+  const draw = cards => screen(`<div class="hero"><a class="about" href="#/about" aria-label="عن التطبيق"><span>i</span></a>${star(96)}<h1>ختمة</h1><p>نختم القرآن معًا</p></div>
     <div class="body">${admin ? '<a class="btn small" href="#/all">كل الختمات</a>' : ''}${cards}</div>
     <footer><a class="btn primary" href="#/create">إنشاء ختمة جديدة</a><a class="btn" href="#/join">الانضمام برمز</a></footer>`, { del: remove });
   draw(codes.length ? '<p class="muted center">جارٍ التحميل…</p>' : '<p class="muted center">لا ختمات بعد</p>');
@@ -136,6 +139,19 @@ async function allPage(alive) {
   if (!alive()) return;
   if (!cards) return page('', '<p class="muted center">تعذّر تحميل الختمات</p>');
   page(`العدد: ${ar(cards.length)}`, cards.join('') || '<p class="muted center">لا ختمات بعد</p>');
+}
+
+function about() {
+  const app = location.origin + '/';
+  const built = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(BUILT + 'T12:00:00'));
+  screen(header('عن التطبيق', '', '#/') + `<div class="body center">${star(96)}<p>ختمة: نختم القرآن مع الأهل والأصدقاء.</p>
+    <div class="code"><small>لمن يريد أن يبدأ ختمة</small><a class="url" href="${app}" dir="ltr">${location.host}</a></div>
+    <a class="btn" href="${SOURCE}" target="_blank" rel="noopener">الشيفرة المصدرية على GitHub</a>
+    <small class="muted">الإصدار <bdi dir="ltr">${version}</bdi> · ${built}</small></div>
+    <footer><button class="btn whatsapp" data-act="send">إرسال عبر واتساب</button><button class="btn" data-act="copy">نسخ رابط التطبيق</button></footer>`, {
+    send: () => whatsapp(`ختمة: نختم القرآن معًا. ابدأ ختمتك من هنا:\n${app}`),
+    copy: () => navigator.clipboard.writeText(app).then(() => toast('نُسخ الرابط'), () => toast(app))
+  });
 }
 
 function create() {
@@ -363,6 +379,7 @@ async function route() {
   if (view === 'create') create();
   else if (view === 'join') join(alive, cleanCode(arg));
   else if (view === 'all') allPage(alive);
+  else if (view === 'about') about();
   else if (view === 'k' && page === 'phone') phonePage(alive, cleanCode(arg));
   else if (view === 'k') khatmaRoute(alive, cleanCode(arg), page);
   else home(alive);

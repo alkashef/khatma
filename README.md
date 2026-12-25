@@ -45,6 +45,9 @@ The ID belongs to that browser. After clearing Chrome's data, or on a new phone,
 ## Google Play
 Steps to publish: [docs/PUBLISH_GOOGLE_PLAY.md](docs/PUBLISH_GOOGLE_PLAY.md)
 
+## Version
+`version` in `package.json`, shown with the build date on the app's about page (the **i** on the home screen).
+
 ## Commands
 ```sh
 npm install --legacy-peer-deps

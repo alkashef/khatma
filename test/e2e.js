@@ -17,6 +17,11 @@ const shot = process.env.SHOTS;
   const state = async (p, n, cls) => p.waitForSelector(`.juz.${cls}[data-arg="${n}"]`);
 
   const a = await open(), b = await open();
+  await a.getByRole('link', { name: 'عن التطبيق' }).click();
+  await a.waitForSelector('text=الإصدار 1.1.0');
+  if (await a.getByRole('link', { name: 'الشيفرة المصدرية على GitHub' }).getAttribute('href') !== 'https://github.com/alkashef/khatma') throw new Error('source link');
+  if (await a.locator('.code a.url').getAttribute('href') !== 'http://localhost:5000/') throw new Error('app link');
+  await a.getByRole('link', { name: 'رجوع' }).click(); await a.waitForSelector('.hero');
   await snap(a, '1-home');
   await a.getByText('إنشاء ختمة جديدة').click();
   await a.fill('#title', 'ختمة العائلة');
@@ -103,7 +108,7 @@ const shot = process.env.SHOTS;
     await a.getByRole('link', { name: 'الصفحة الرئيسية' }).click();
     await a.waitForSelector('.hero');
   }
-  for (const path of ['create', 'join']) {
+  for (const path of ['create', 'join', 'about']) {
     await a.goto(`http://localhost:5000/#/${path}`);
     await a.getByRole('link', { name: 'الصفحة الرئيسية' }).click();
     await a.waitForSelector('.hero');

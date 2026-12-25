@@ -35,6 +35,9 @@ header svg { width: 34px; height: 34px; }
 .back { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
 .hero { flex: none; text-align: center; padding: 48px 24px 28px; background: var(--lapis); color: #fff; border-radius: 0 0 28px 28px; }
 .hero svg { width: 56px; height: 56px; }
+.hero { position: relative; }
+.about { position: absolute; top: 8px; left: 8px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.about span { width: 30px; height: 30px; border: 1.5px solid var(--pale); border-radius: 50%; display: flex; align-items: center; justify-content: center; font: 700 16px 'IBM Plex Sans Arabic', sans-serif; }
 .hero h1 { font-size: 34px; margin-top: 8px; }
 .hero p { font-size: 14px; color: var(--pale); }
 
@@ -106,6 +109,7 @@ footer > .btn.whatsapp { flex-grow: 1.3; }
 /* invite, reminder, organizer */
 .code { background: #fff; border: 1.5px dashed var(--lapis); border-radius: 18px; padding: 10px 28px; }
 .code b { font: 500 30px 'Reem Kufi', sans-serif; letter-spacing: 4px; }
+.code a.url { display: block; padding: 6px 0; font-weight: 700; font-size: 17px; text-decoration: underline; overflow-wrap: anywhere; }
 .code b.id { display: block; font: 700 15px monospace; letter-spacing: 0; overflow-wrap: anywhere; user-select: all; }
 .bubble { background: #fff; border: 1px solid var(--line); border-inline-start: 3px solid var(--teal); border-radius: 14px; padding: 14px 16px; white-space: pre-wrap; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 .fold summary { font: 500 16px/40px 'Reem Kufi', sans-serif; cursor: pointer; }
