@@ -239,10 +239,10 @@ function board(code, s, ui, viewer = false) {
     const status = !j ? 'متاح للقراءة' : j.status === 'done' ? `مكتمل ${since(j.doneAt)}` : `لم يكتمل بعد · ${since(j.claimedAt)}`;
     const change = open && !viewer;
     sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}"></i>الحالة: ${status}</p>
-      ${change && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
+      <div class="actions">${change && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
       ${change && own && j.status === 'taken' ? '<button class="btn primary" data-act="finish">أتممت القراءة</button><button class="btn" data-act="free">التخلي عن الجزء</button>' : ''}
       ${change && own && j.status === 'done' ? '<button class="btn" data-act="undo">تراجع عن الإتمام</button>' : ''}
-      <button class="btn plain" data-act="close">إغلاق</button></div>`;
+      <button class="btn plain" data-act="close">إغلاق</button></div></div>`;
   }
   const run = work => async () => { const n = ui.selected; ui.selected = null; ui.redraw(); await act(() => work(n)); };
   screen(`<header><a class="back" href="${viewer ? '#/all' : '#/'}" aria-label="رجوع">›</a><div class="grow"><h1>${esc(k.title)}</h1>${[dedicated(k), dates(k)].filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('')}</div>${homeStar(40)}</header>
@@ -251,7 +251,7 @@ function board(code, s, ui, viewer = false) {
     <div class="grid">${tiles}</div>
     <div class="legend"><span><i class="free"></i>متاح</span><span><i class="taken"></i>محجوز</span><span><i class="done"></i>مكتمل</span><span><i class="own"></i>جزؤك</span></div>
     ${done === 30 && !viewer ? `<a class="btn primary" href="#/k/${code}/done">دعاء الختم</a>` : ''}</div>
-    ${viewer ? `<footer><a class="btn primary" href="#/join/${code}">الانضمام إلى هذه الختمة</a></footer>` : `<footer class="side">${open ? `<a class="btn primary grow2" href="#/k/${code}/remind">تذكير عبر واتساب</a>` : ''}${k.owner === data.uid ? `<a class="btn grow" href="#/k/${code}/manage">إدارة</a>` : `<a class="btn grow" href="#/k/${code}/phone">رقم هاتفك</a>`}</footer>`}${sheet}`, {
+    ${viewer ? `<footer><a class="btn primary" href="#/join/${code}">الانضمام إلى هذه الختمة</a></footer>` : `<footer>${open ? `<a class="btn primary grow2" href="#/k/${code}/remind">تذكير عبر واتساب</a>` : ''}${k.owner === data.uid ? `<a class="btn grow" href="#/k/${code}/manage">إدارة</a>` : `<a class="btn grow" href="#/k/${code}/phone">رقم هاتفك</a>`}</footer>`}${sheet}`, {
     select: n => { ui.selected = Number(n); ui.redraw(); },
     close: () => { ui.selected = null; ui.redraw(); },
     claim: run(n => data.claim(code, n, members[data.uid].name)),

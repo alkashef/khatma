@@ -44,8 +44,12 @@ header svg { width: 34px; height: 34px; }
 .center { gap: 24px; }
 .center > svg { width: 64px; height: 64px; }
 .center > svg g { stroke: var(--gold); }
-footer { flex: none; margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px 24px calc(24px + env(safe-area-inset-bottom)); }
-footer.side { flex-direction: row; gap: 10px; }
+footer { flex: none; margin-top: auto; display: flex; gap: 8px; padding: 16px 24px calc(24px + env(safe-area-inset-bottom)); }
+/* Buttons sit side by side, sharing the width; a long label wraps inside its button. */
+.actions { display: flex; gap: 8px; }
+footer > .btn, .actions > .btn { flex: 1 1 0; min-width: 0; padding: 4px 8px; text-align: center; line-height: 1.35; }
+footer > .btn.grow2 { flex-grow: 2; }
+footer > .btn.whatsapp { flex-grow: 1.3; }
 
 /* controls */
 .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--lapis); background: #fff; color: var(--lapis); font: 700 15px 'IBM Plex Sans Arabic', sans-serif; cursor: pointer; }
@@ -134,7 +138,7 @@ footer.side { flex-direction: row; gap: 10px; }
   .center { gap: 12px; }
   .center > svg { width: 44px; height: 44px; }
   .board { padding: 8px 16px 0; gap: 8px; }
-  footer { padding: 8px 20px calc(14px + env(safe-area-inset-bottom)); gap: 4px; }
+  footer { padding: 8px 20px calc(14px + env(safe-area-inset-bottom)); }
   .btn { min-height: 44px; }
   .field input { height: 42px; }
   .sheet { padding: 18px 20px calc(14px + env(safe-area-inset-bottom)); gap: 8px; }
