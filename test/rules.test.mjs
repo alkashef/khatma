@@ -90,3 +90,26 @@ test('only the organizer deletes a khatma', async () => {
   await assertSucceeds(batch.commit());
   await assertFails(getDocs(collection(ann, K + '/juz')));
 });
+
+test('only a listed app owner can see every khatma, and only to look', async () => {
+  const L = 'khatmas/EFGH2345';
+  const batch = writeBatch(owner);
+  batch.set(doc(owner, L), { title: 'ت', dedication: '', endDate: '', owner: 'owner', status: 'open', createdAt: serverTimestamp() });
+  batch.set(doc(owner, L + '/members/owner'), member('المنظم'));
+  await assertSucceeds(batch.commit());
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'admins/boss'), { name: 'me' }));
+  const boss = env.authenticatedContext('boss').firestore();
+  await assertSucceeds(getDocs(collection(boss, 'khatmas')));
+  await assertSucceeds(getDocs(collection(boss, L + '/juz')));
+  await assertSucceeds(getDocs(collection(boss, L + '/members')));
+  await assertFails(getDocs(collection(boss, L + '/phones')));
+  await assertFails(updateDoc(doc(boss, L), { status: 'closed' }));
+  await assertFails(deleteDoc(doc(boss, L)));
+  await assertFails(setDoc(doc(boss, L + '/juz/9'), claim('boss', 'x')));
+  await assertFails(deleteDoc(doc(boss, L + '/members/owner')));
+  await assertFails(getDocs(collection(ann, 'khatmas')));
+  await assertSucceeds(getDoc(doc(boss, 'admins/boss')));
+  await assertFails(getDoc(doc(ann, 'admins/boss')));
+  await assertFails(getDocs(collection(boss, 'admins')));
+  await assertFails(setDoc(doc(ann, 'admins/ann'), { name: 'x' }));
+});

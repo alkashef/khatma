@@ -1,6 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
+    // The app owner's devices. Added by hand in the Firebase console; no app can write here.
+    function admin() { return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /khatmas/{code} {
       function signed() { return request.auth != null; }
       function path() { return /databases/$(db)/documents/khatmas/$(code); }
@@ -9,8 +15,9 @@ service cloud.firestore {
       function member() { return signed() && exists(/databases/$(db)/documents/khatmas/$(code)/members/$(request.auth.uid)); }
       function text(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
 
-      // The code is the invitation: anyone holding it can preview the khatma. Listing is never allowed.
+      // The code is the invitation: anyone holding it can preview the khatma. Only the app owner can list them.
       allow get: if signed();
+      allow list: if admin();
       allow create: if signed()
         && code.matches('^[A-HJ-NP-Z2-9]{8}$')
         && request.resource.data.keys().hasOnly(['title', 'dedication', 'endDate', 'owner', 'status', 'createdAt'])
@@ -27,7 +34,7 @@ service cloud.firestore {
       allow delete: if owner();
 
       match /members/{uid} {
-        allow read: if member() || (signed() && request.auth.uid == uid);
+        allow read: if member() || (signed() && request.auth.uid == uid) || admin();
         allow create, update: if signed() && request.auth.uid == uid
           && existsAfter(path())
           && !exists(/databases/$(db)/documents/khatmas/$(code)/banned/$(uid))
@@ -55,7 +62,7 @@ service cloud.firestore {
       match /juz/{n} {
         function open() { return khatma().status == 'open'; }
         function mine() { return member() && resource.data.uid == request.auth.uid; }
-        allow read: if member();
+        allow read: if member() || admin();
         // Creating an existing juz' counts as an update, so two people cannot hold the same one.
         allow create: if member() && open()
           && n.matches('^([1-9]|[12][0-9]|30)$')

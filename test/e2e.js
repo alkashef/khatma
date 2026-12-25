@@ -115,6 +115,24 @@ const shot = process.env.SHOTS;
   await b.fill('#name', 'مريم'); await press(b, 'انضمام');
   await b.waitForSelector('text=هذا الإجراء غير مسموح');
   await a.goto('http://localhost:5000/'); await a.waitForSelector('.card'); await snap(a, '8-home');
+  // App owner: a phone approved in the console sees every khatma, read-only, without joining.
+  if (await a.getByRole('link', { name: 'كل الختمات' }).count()) throw new Error('list offered to a normal user');
+  const z = await open();
+  await z.goto('http://localhost:5000/#/all');
+  const id = (await z.locator('.code b.id').innerText()).trim();
+  const added = await fetch(`http://localhost:8080/v1/projects/demo-khatma/databases/(default)/documents/admins?documentId=${id}`, { method: 'POST', headers: { Authorization: 'Bearer owner' }, body: JSON.stringify({ fields: { name: { stringValue: 'me' } } }) });
+  if (!added.ok) throw new Error('admin doc: ' + added.status);
+  await z.goto('http://localhost:5000/'); await z.reload();
+  await z.getByRole('link', { name: 'كل الختمات' }).click();
+  await z.locator('.card', { hasText: 'ختمة العائلة' }).locator('a').first().click();
+  await state(z, 1, 'done');
+  await juz(z, 2).click(); await z.locator('.sheet').waitFor();
+  if (await z.locator('.sheet button').count() !== 1) throw new Error('viewer offered an action');
+  await press(z, 'إغلاق');
+  await z.getByRole('link', { name: 'الانضمام إلى هذه الختمة' }).waitFor();
+  await snap(z, '9-viewer');
+  await z.goto('http://localhost:5000/'); await z.waitForSelector('text=لا ختمات بعد');
+
   // Delete: the organizer only, and everyone's screen follows.
   await a.waitForSelector('text=المشاركون: ٢');
   await m.goto('http://localhost:5000/'); await m.waitForSelector('text=المشاركون: ٢');

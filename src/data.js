@@ -35,6 +35,10 @@ export async function createKhatma({ title, dedication, endDate, name }) {
   await batch.commit();
   return code;
 }
+// The app owner is a device listed by hand in the Firebase console (collection `admins`). Asked once per visit.
+let adminCheck;
+export const amAdmin = () => adminCheck ??= getDoc(doc(db, 'admins', uid)).then(s => s.exists(), () => { adminCheck = undefined; return false; });
+export const allKhatmas = async () => (await getDocsFromServer(collection(db, 'khatmas'))).docs.map(d => ({ code: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
 export const getKhatma = async c => { const s = await getDoc(kRef(c)); return s.exists() ? s.data() : null; };
 export const myName = async c => { const s = await getDoc(sub(c, 'members', uid)); return s.exists() ? s.data().name : null; };
 export function join(c, name, phone) {

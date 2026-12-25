@@ -33,6 +33,15 @@ npm run deploy
 - `npm run deploy` publishes the app and the security rules. It does not change stored data.
 - For a different Firebase project: enable Anonymous sign-in, create a Firestore database, and put its ID in `.firebaserc` and its web config in `public/config.js`.
 
+## See every khatma (app owner only)
+The app lists all khatmas, read-only, on phones you approve. Phone numbers stay visible to each khatma's organizer only.
+
+1. Deploy, then open https://khatma-2d990.web.app/#/all in Chrome on your phone. Copy the ID it shows.
+2. In the [Firebase console](https://console.firebase.google.com/project/khatma-2d990/firestore/data), start a collection named `admins`. Use the ID as the **Document ID**, add one field (for example `name` = `me`) and save.
+3. Close the app fully and reopen it. The home page now has **كل الختمات**.
+
+The ID belongs to that browser. After clearing Chrome's data, or on a new phone, repeat these steps. To remove access, delete the document.
+
 ## Google Play
 Steps to publish: [docs/PUBLISH_GOOGLE_PLAY.md](docs/PUBLISH_GOOGLE_PLAY.md)
 

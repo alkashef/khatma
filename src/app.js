@@ -75,6 +75,8 @@ function screen(html, actions = {}) {
 let generation = 0;
 let stop = () => {};
 
+const ring = done => `<svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#35405F" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="#E7C16A" stroke-width="6" pathLength="30" stroke-dasharray="${done} 30" transform="rotate(-90 32 32)"/></svg>`;
+
 async function home(alive) {
   const codes = mine.all();
   const titles = {};
@@ -82,12 +84,12 @@ async function home(alive) {
     if (!confirm(`حذف «${titles[c]}» نهائيًا لجميع المشاركين؟ لا يمكن التراجع.`)) return;
     if (await act(() => data.deleteKhatma(c))) { mine.remove(c); toast('حُذفت الختمة'); route(); }
   };
+  let admin = false;
   const draw = cards => screen(`<div class="hero">${star(96)}<h1>ختمة</h1><p>نختم القرآن معًا</p></div>
-    <div class="body">${cards}</div>
+    <div class="body">${admin ? '<a class="btn small" href="#/all">كل الختمات</a>' : ''}${cards}</div>
     <footer><a class="btn primary" href="#/create">إنشاء ختمة جديدة</a><a class="btn" href="#/join">الانضمام برمز</a></footer>`, { del: remove });
   draw(codes.length ? '<p class="muted center">جارٍ التحميل…</p>' : '<p class="muted center">لا ختمات بعد</p>');
-  if (!codes.length) return;
-  const cards = await Promise.all(codes.map(async c => {
+  const loaded = Promise.all(codes.map(async c => {
     try {
       const k = await data.getKhatma(c);
       if (!k) return mine.remove(c), '';
@@ -96,14 +98,44 @@ async function home(alive) {
       const juz = Object.values(all);
       const done = juz.filter(j => j.status === 'done').length;
       const my = Object.entries(all).filter(([, j]) => j.uid === data.uid).map(([n]) => ar(n));
-      return `<div class="card row"><a class="row grow" href="#/k/${c}"><svg aria-hidden="true" width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="none" stroke="#35405F" stroke-width="6"/><circle cx="32" cy="32" r="27" fill="none" stroke="#E7C16A" stroke-width="6" pathLength="30" stroke-dasharray="${done} 30" transform="rotate(-90 32 32)"/></svg><div class="grow"><b class="title">${esc(k.title)}</b><small>اكتمل ${ar(done)} من ٣٠${my.length > 3 ? ' · أجزاؤك: ' + ar(my.length) : my.length ? ' · أجزاؤك: ' + my.join('، ') : ''}</small><small>المشاركون: ${ar(Object.keys(people).length)}</small></div></a>${k.owner === data.uid ? `<button class="btn small del" data-act="del" data-arg="${c}" aria-label="حذف «${esc(k.title)}»">حذف</button>` : ''}</div>`;
+      return `<div class="card row"><a class="row grow" href="#/k/${c}">${ring(done)}<div class="grow"><b class="title">${esc(k.title)}</b><small>اكتمل ${ar(done)} من ٣٠${my.length > 3 ? ' · أجزاؤك: ' + ar(my.length) : my.length ? ' · أجزاؤك: ' + my.join('، ') : ''}</small><small>المشاركون: ${ar(Object.keys(people).length)}</small></div></a>${k.owner === data.uid ? `<button class="btn small del" data-act="del" data-arg="${c}" aria-label="حذف «${esc(k.title)}»">حذف</button>` : ''}</div>`;
     } catch (e) {
       if (e.code === 'permission-denied') mine.remove(c);
       return '';
     }
   }));
+  const [isAdmin, cards] = await Promise.all([data.amAdmin(), loaded]);
+  admin = isAdmin;
+  if (!codes.length && !admin) return;
   // Deleted khatmas drop off the list above, so an empty result is not always a failure.
   if (alive()) draw(cards.join('') || `<p class="muted center">${mine.all().length ? 'تعذّر تحميل الختمات' : 'لا ختمات بعد'}</p>`);
+}
+
+// Every khatma in the database, for the app owner only. Opening #/all on a new phone shows the ID to approve.
+async function allPage(alive) {
+  const page = (note, body, footer = '', actions) => screen(header('كل الختمات', note, '#/') + `<div class="body">${body}</div>${footer}`, actions);
+  page('', '<p class="muted center">جارٍ التحميل…</p>');
+  const admin = await data.amAdmin();
+  if (!alive()) return;
+  if (!admin) {
+    page('لمشرف التطبيق فقط', `<p>لعرض كل الختمات، أضِف معرّف هذا الجهاز في لوحة Firebase ضمن المجموعة <bdi>admins</bdi>، ثم أعد فتح التطبيق.</p><div class="code"><small>معرّف هذا الجهاز</small><b class="id" dir="ltr">${data.uid}</b></div>`,
+      '<footer><button class="btn primary" data-act="copy">نسخ المعرّف</button></footer>',
+      { copy: () => navigator.clipboard.writeText(data.uid).then(() => toast('نُسخ المعرّف'), () => toast(data.uid)) });
+    return;
+  }
+  let cards = null;
+  await act(async () => {
+    const list = await data.allKhatmas();
+    list.sort((a, b) => (b.createdAt?.toMillis() || 0) - (a.createdAt?.toMillis() || 0));
+    cards = await Promise.all(list.map(async k => {
+      const [all, people] = await Promise.all([data.juzOf(k.code), data.membersOf(k.code)]);
+      const done = Object.values(all).filter(j => j.status === 'done').length;
+      return `<div class="card row"><a class="row grow" href="#/k/${k.code}">${ring(done)}<div class="grow"><b class="title">${esc(k.title)}</b>${subtitle(k) ? `<small>${esc(subtitle(k))}</small>` : ''}<small>اكتمل ${ar(done)} من ٣٠ · المشاركون: ${ar(Object.keys(people).length)}${people[data.uid] ? ' · أنت مشارك' : ''}</small></div></a></div>`;
+    }));
+  });
+  if (!alive()) return;
+  if (!cards) return page('', '<p class="muted center">تعذّر تحميل الختمات</p>');
+  page(`العدد: ${ar(cards.length)}`, cards.join('') || '<p class="muted center">لا ختمات بعد</p>');
 }
 
 function create() {
@@ -186,7 +218,8 @@ function share(code, k) {
   });
 }
 
-function board(code, s, ui) {
+// `viewer`: the app owner looking at a khatma they have not joined. Nothing can be changed from here.
+function board(code, s, ui, viewer = false) {
   const { khatma: k, juz, members } = s;
   const open = k.status === 'open';
   const entries = Object.entries(juz);
@@ -204,20 +237,21 @@ function board(code, s, ui) {
     const j = juz[ui.selected], own = j?.uid === data.uid;
     const holder = !j ? '' : (j.status === 'done' ? 'أتمّ قراءته: ' : 'محجوز لدى: ') + j.name;
     const status = !j ? 'متاح للقراءة' : j.status === 'done' ? `مكتمل ${since(j.doneAt)}` : `لم يكتمل بعد · ${since(j.claimedAt)}`;
+    const change = open && !viewer;
     sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}"></i>الحالة: ${status}</p>
-      ${open && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
-      ${open && own && j.status === 'taken' ? '<button class="btn primary" data-act="finish">أتممت القراءة</button><button class="btn" data-act="free">التخلي عن الجزء</button>' : ''}
-      ${open && own && j.status === 'done' ? '<button class="btn" data-act="undo">تراجع عن الإتمام</button>' : ''}
+      ${change && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
+      ${change && own && j.status === 'taken' ? '<button class="btn primary" data-act="finish">أتممت القراءة</button><button class="btn" data-act="free">التخلي عن الجزء</button>' : ''}
+      ${change && own && j.status === 'done' ? '<button class="btn" data-act="undo">تراجع عن الإتمام</button>' : ''}
       <button class="btn plain" data-act="close">إغلاق</button></div>`;
   }
   const run = work => async () => { const n = ui.selected; ui.selected = null; ui.redraw(); await act(() => work(n)); };
-  screen(`<header><a class="back" href="#/" aria-label="رجوع">›</a><div class="grow"><h1>${esc(k.title)}</h1>${[dedicated(k), dates(k)].filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('')}</div>${homeStar(40)}</header>
+  screen(`<header><a class="back" href="${viewer ? '#/all' : '#/'}" aria-label="رجوع">›</a><div class="grow"><h1>${esc(k.title)}</h1>${[dedicated(k), dates(k)].filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('')}</div>${homeStar(40)}</header>
     <div class="body board"><div class="progress-head"><b>اكتمل ${ar(done)} من ٣٠</b><span>المتاح ${ar(30 - entries.length)}</span></div>
     <div class="progress"><i style="width:${Math.round(done / 30 * 100)}%"></i></div>
     <div class="grid">${tiles}</div>
     <div class="legend"><span><i class="free"></i>متاح</span><span><i class="taken"></i>محجوز</span><span><i class="done"></i>مكتمل</span><span><i class="own"></i>جزؤك</span></div>
-    ${done === 30 ? `<a class="btn primary" href="#/k/${code}/done">دعاء الختم</a>` : ''}</div>
-    <footer class="side">${open ? `<a class="btn primary grow2" href="#/k/${code}/remind">تذكير عبر واتساب</a>` : ''}${k.owner === data.uid ? `<a class="btn grow" href="#/k/${code}/manage">إدارة</a>` : `<a class="btn grow" href="#/k/${code}/phone">رقم هاتفك</a>`}</footer>${sheet}`, {
+    ${done === 30 && !viewer ? `<a class="btn primary" href="#/k/${code}/done">دعاء الختم</a>` : ''}</div>
+    ${viewer ? `<footer><a class="btn primary" href="#/join/${code}">الانضمام إلى هذه الختمة</a></footer>` : `<footer class="side">${open ? `<a class="btn primary grow2" href="#/k/${code}/remind">تذكير عبر واتساب</a>` : ''}${k.owner === data.uid ? `<a class="btn grow" href="#/k/${code}/manage">إدارة</a>` : `<a class="btn grow" href="#/k/${code}/phone">رقم هاتفك</a>`}</footer>`}${sheet}`, {
     select: n => { ui.selected = Number(n); ui.redraw(); },
     close: () => { ui.selected = null; ui.redraw(); },
     claim: run(n => data.claim(code, n, members[data.uid].name)),
@@ -277,12 +311,21 @@ function finished(code, s) {
 
 function khatmaRoute(alive, code, page) {
   const ui = { selected: null, redraw: () => {} };
-  let wasComplete = null;
+  let wasComplete = null, latest = null;
   screen('<p class="muted center body">جارٍ التحميل…</p>');
   stop = data.watch(code, s => {
     if (s.khatma === null) return gone(alive, code);
     if (!alive() || !s.khatma) return;
-    if (!s.members[data.uid]) return;
+    latest = s;
+    if (!s.members[data.uid]) {
+      // Only the app owner can read a khatma without joining it. For anyone else this is a removal taking effect.
+      data.amAdmin().then(admin => {
+        if (!admin || !alive() || latest !== s) return;
+        ui.redraw = () => board(code, s, ui, true);
+        ui.redraw();
+      });
+      return;
+    }
     mine.add(code);
     const complete = Object.values(s.juz).filter(j => j.status === 'done').length === 30;
     // Open the completion screen once, at the moment the last juz' is finished.
@@ -319,6 +362,7 @@ async function route() {
   const [, view, arg, page] = location.hash.split('/');
   if (view === 'create') create();
   else if (view === 'join') join(alive, cleanCode(arg));
+  else if (view === 'all') allPage(alive);
   else if (view === 'k' && page === 'phone') phonePage(alive, cleanCode(arg));
   else if (view === 'k') khatmaRoute(alive, cleanCode(arg), page);
   else home(alive);
