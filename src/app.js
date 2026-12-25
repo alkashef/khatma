@@ -138,7 +138,7 @@ async function allPage(alive) {
   });
   if (!alive()) return;
   if (!cards) return page('', '<p class="muted center">تعذّر تحميل الختمات</p>');
-  page(`العدد: ${ar(cards.length)}`, cards.join('') || '<p class="muted center">لا ختمات بعد</p>');
+  page(`العدد: ${ar(cards.length)}`, '<a class="btn small" href="#/inbox">الملاحظات الواردة</a>' + (cards.join('') || '<p class="muted center">لا ختمات بعد</p>'));
 }
 
 function about() {
@@ -146,11 +146,42 @@ function about() {
   const built = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(BUILT + 'T12:00:00'));
   screen(header('عن التطبيق', '', '#/') + `<div class="body center">${star(96)}<p>ختمة: نختم القرآن مع الأهل والأصدقاء.</p>
     <div class="code"><small>لمن يريد أن يبدأ ختمة</small><a class="url" href="${app}" dir="ltr">${location.host}</a></div>
-    <a class="btn" href="${SOURCE}" target="_blank" rel="noopener">الشيفرة المصدرية على GitHub</a>
+    <div class="actions"><a class="btn" href="#/feedback">اقتراح أو إبلاغ عن خلل</a><a class="btn" href="${SOURCE}" target="_blank" rel="noopener">الشيفرة المصدرية على GitHub</a></div>
     <small class="muted">الإصدار <bdi dir="ltr">${version}</bdi> · ${built}</small></div>
     <footer><button class="btn whatsapp" data-act="send">إرسال عبر واتساب</button><button class="btn" data-act="copy">نسخ رابط التطبيق</button></footer>`, {
     send: () => whatsapp(`ختمة: نختم القرآن معًا. ابدأ ختمتك من هنا:\n${app}`),
     copy: () => navigator.clipboard.writeText(app).then(() => toast('نُسخ الرابط'), () => toast(app))
+  });
+}
+
+function feedback() {
+  const choice = (value, label, checked = '') => `<label><input type="radio" name="kind" value="${value}" ${checked}><span>${label}</span></label>`;
+  screen(header('اقتراحات وملاحظات', '', '#/about') + `<form class="fill" data-act="send"><div class="body">
+    <div class="choice">${choice('suggestion', 'اقتراح', 'checked')}${choice('bug', 'إبلاغ عن خلل')}</div>
+    <div class="field tall"><label for="text">ملاحظتك</label><textarea id="text" name="text" required maxlength="1000" placeholder="ما الذي تقترحه؟ أو ماذا حدث؟"></textarea></div>
+    ${field('name', 'اسمك (اختياري)', 'maxlength="30" autocomplete="name"')}
+    <small>تصل إلى مشرف التطبيق وحده، ومعها رقم الإصدار ونوع المتصفح.</small>
+    </div><footer><button class="btn primary" type="submit">إرسال</button></footer></form>`, {
+    send: async ({ kind, text, name }) => {
+      if (!text) return toast('اكتب ملاحظتك أولًا');
+      if (await act(() => data.sendFeedback({ kind, text, name, version }))) { toast('وصلت ملاحظتك، جزاك الله خيرًا'); location.hash = '#/about'; }
+    }
+  });
+}
+
+// What people sent, newest first, for the app owner only.
+async function inbox(alive) {
+  const page = (note, body, actions) => screen(header('الملاحظات الواردة', note, '#/all') + `<div class="body">${body}</div>`, actions);
+  page('', '<p class="muted center">جارٍ التحميل…</p>');
+  if (!await data.amAdmin()) { if (alive()) location.hash = '#/all'; return; }
+  let list = null;
+  await act(async () => { list = await data.allFeedback(); });
+  if (!alive()) return;
+  if (!list) return page('', '<p class="muted center">تعذّر تحميل الملاحظات</p>');
+  list.sort((a, b) => (b.at?.toMillis() || 0) - (a.at?.toMillis() || 0));
+  const device = agent => [agent.match(/\(([^)]*)\)/)?.[1], agent.match(/(?:Chrome|Firefox|Version)\/\d+/)?.[0]].filter(Boolean).join(' · ');
+  page(`العدد: ${ar(list.length)}`, list.map(f => `<div class="card note"><b>${f.kind === 'bug' ? 'خلل' : 'اقتراح'}</b> <small class="num">${since(f.at)}</small><p>${esc(f.text)}</p><div class="row"><small class="grow">${f.name ? esc(f.name) + ' · ' : ''}<bdi dir="ltr">${esc(f.version)} · ${esc(device(f.agent))}</bdi></small><button class="btn small del" data-act="del" data-arg="${esc(f.id)}">حذف</button></div></div>`).join('') || '<p class="muted center">لا ملاحظات بعد</p>', {
+    del: async id => { if (confirm('حذف هذه الملاحظة؟') && await act(() => data.deleteFeedback(id))) route(); }
   });
 }
 
@@ -380,6 +411,8 @@ async function route() {
   else if (view === 'join') join(alive, cleanCode(arg));
   else if (view === 'all') allPage(alive);
   else if (view === 'about') about();
+  else if (view === 'feedback') feedback();
+  else if (view === 'inbox') inbox(alive);
   else if (view === 'k' && page === 'phone') phonePage(alive, cleanCode(arg));
   else if (view === 'k') khatmaRoute(alive, cleanCode(arg), page);
   else home(alive);

@@ -39,6 +39,10 @@ export async function createKhatma({ title, dedication, endDate, name }) {
 let adminCheck;
 export const amAdmin = () => adminCheck ??= getDoc(doc(db, 'admins', uid)).then(s => s.exists(), () => { adminCheck = undefined; return false; });
 export const allKhatmas = async () => (await getDocsFromServer(collection(db, 'khatmas'))).docs.map(d => ({ code: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+// Suggestions and bug reports. Anyone sends; the rules let only the app owner read.
+export const sendFeedback = entry => setDoc(doc(collection(db, 'feedback')), { ...entry, uid, agent: navigator.userAgent.slice(0, 300), at: serverTimestamp() });
+export const allFeedback = async () => (await getDocsFromServer(collection(db, 'feedback'))).docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }));
+export const deleteFeedback = id => deleteDoc(doc(db, 'feedback', id));
 export const getKhatma = async c => { const s = await getDoc(kRef(c)); return s.exists() ? s.data() : null; };
 export const myName = async c => { const s = await getDoc(sub(c, 'members', uid)); return s.exists() ? s.data().name : null; };
 export function join(c, name, phone) {

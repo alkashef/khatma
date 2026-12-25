@@ -66,6 +66,18 @@ footer > .btn.whatsapp { flex-grow: 1.3; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; }
 .field input { width: 100%; height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #B9C2D0; background: #fff; color: var(--ink); font: 400 16px 'IBM Plex Sans Arabic', sans-serif; color-scheme: light; }
 .field small { font-weight: 400; }
+.field textarea { flex: 1; min-height: 0; width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid #B9C2D0; background: #fff; color: var(--ink); font: 400 16px/1.6 'IBM Plex Sans Arabic', sans-serif; resize: none; }
+/* The note box takes the height that is left. */
+.body > .field.tall { flex: 1 1 0; min-height: 88px; max-height: 280px; }
+.choice { display: flex; gap: 8px; }
+.choice label { flex: 1; position: relative; }
+.choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.choice span { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; border: 1px solid #B9C2D0; background: #fff; font-weight: 700; pointer-events: none; }
+.choice input:checked + span { background: var(--lapis); border-color: var(--lapis); color: #fff; }
+.choice input:focus-visible + span { outline: 2px solid var(--gold); outline-offset: 2px; }
+.note b { font: 500 16px 'Reem Kufi', sans-serif; }
+.note .num { display: inline; margin-inline-start: 6px; }
+.note p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* cards */
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; }

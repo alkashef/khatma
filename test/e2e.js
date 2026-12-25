@@ -1,4 +1,5 @@
 const { chromium, devices } = require('playwright');
+const { version } = require('../package.json');
 const shot = process.env.SHOTS;
 (async () => {
   const browser = await chromium.launch();
@@ -18,9 +19,14 @@ const shot = process.env.SHOTS;
 
   const a = await open(), b = await open();
   await a.getByRole('link', { name: 'عن التطبيق' }).click();
-  await a.waitForSelector('text=الإصدار 1.1.0');
+  await a.waitForSelector('text=الإصدار ' + version);
   if (await a.getByRole('link', { name: 'الشيفرة المصدرية على GitHub' }).getAttribute('href') !== 'https://github.com/alkashef/khatma') throw new Error('source link');
   if (await a.locator('.code a.url').getAttribute('href') !== 'http://localhost:5000/') throw new Error('app link');
+  await a.getByRole('link', { name: 'اقتراح أو إبلاغ عن خلل' }).click();
+  await a.getByRole('radio', { name: 'إبلاغ عن خلل' }).check();
+  await a.fill('#text', '<i>الزر</i> لا يعمل');
+  await press(a, 'إرسال');
+  await a.waitForSelector('text=وصلت ملاحظتك');
   await a.getByRole('link', { name: 'رجوع' }).click(); await a.waitForSelector('.hero');
   await snap(a, '1-home');
   await a.getByText('إنشاء ختمة جديدة').click();
@@ -136,6 +142,14 @@ const shot = process.env.SHOTS;
   await press(z, 'إغلاق');
   await z.getByRole('link', { name: 'الانضمام إلى هذه الختمة' }).waitFor();
   await snap(z, '9-viewer');
+  await z.goto('http://localhost:5000/#/all');
+  await z.getByRole('link', { name: 'الملاحظات الواردة' }).click();
+  const note = z.locator('.note', { hasText: '<i>الزر</i> لا يعمل' });
+  await note.waitFor();
+  if (!(await note.innerText()).includes('خلل')) throw new Error('feedback kind');
+  await snap(z, '10-inbox');
+  await note.getByRole('button', { name: 'حذف' }).click();
+  await z.waitForSelector('text=لا ملاحظات بعد');
   await z.goto('http://localhost:5000/'); await z.waitForSelector('text=لا ختمات بعد');
 
   // Delete: the organizer only, and everyone's screen follows.

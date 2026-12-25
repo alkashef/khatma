@@ -42,6 +42,9 @@ The app lists all khatmas, read-only, on phones you approve. Phone numbers stay 
 
 The ID belongs to that browser. After clearing Chrome's data, or on a new phone, repeat these steps. To remove access, delete the document.
 
+## Suggestions and bug reports
+Sent from the about page (**i**), saved in the `feedback` collection. Read them in the [Firebase console](https://console.firebase.google.com/project/khatma-2d990/firestore/data), or, on an approved phone (above), in **كل الختمات** → **الملاحظات الواردة**.
+
 ## Google Play
 Steps to publish: [docs/PUBLISH_GOOGLE_PLAY.md](docs/PUBLISH_GOOGLE_PLAY.md)
 

@@ -113,3 +113,21 @@ test('only a listed app owner can see every khatma, and only to look', async () 
   await assertFails(getDocs(collection(boss, 'admins')));
   await assertFails(setDoc(doc(ann, 'admins/ann'), { name: 'x' }));
 });
+
+test('anyone sends feedback; only the app owner reads it', async () => {
+  const note = { kind: 'bug', text: 'x', name: '', version: '1.2.0', uid: 'ann', agent: 'a', at: serverTimestamp() };
+  const at = (db, id) => doc(db, 'feedback/' + id);
+  await assertSucceeds(setDoc(at(ann, '1'), note));
+  await assertFails(setDoc(at(ann, '1'), note));
+  await assertFails(setDoc(at(bob, '2'), note));
+  for (const bad of [{ text: '' }, { text: 'x'.repeat(1001) }, { kind: 'other' }, { extra: 1 }, { name: 'x'.repeat(31) }]) await assertFails(setDoc(at(ann, '3'), { ...note, ...bad }));
+  await assertFails(setDoc(at(env.unauthenticatedContext().firestore(), '4'), note));
+  await assertFails(getDoc(at(ann, '1')));
+  await assertFails(getDocs(collection(ann, 'feedback')));
+  await assertFails(deleteDoc(at(ann, '1')));
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'admins/boss'), { name: 'me' }));
+  const boss = env.authenticatedContext('boss').firestore();
+  await assertSucceeds(getDocs(collection(boss, 'feedback')));
+  await assertFails(updateDoc(at(boss, '1'), { text: 'y' }));
+  await assertSucceeds(deleteDoc(at(boss, '1')));
+});

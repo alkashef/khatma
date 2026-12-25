@@ -7,6 +7,20 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Suggestions and bug reports: anyone can send one; only the app owner reads or removes them.
+    match /feedback/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['kind', 'text', 'name', 'version', 'uid', 'agent', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.kind in ['suggestion', 'bug']
+        && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 1000
+        && request.resource.data.name is string && request.resource.data.name.size() <= 30
+        && request.resource.data.version is string && request.resource.data.version.size() <= 20
+        && request.resource.data.agent is string && request.resource.data.agent.size() <= 300
+        && request.resource.data.at == request.time;
+      allow read, delete: if admin();
+    }
+
     match /khatmas/{code} {
       function signed() { return request.auth != null; }
       function path() { return /databases/$(db)/documents/khatmas/$(code); }

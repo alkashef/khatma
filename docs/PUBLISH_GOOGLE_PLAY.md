@@ -101,6 +101,8 @@ Without this, the app shows a browser address bar.
 | Phone number | Optional | App functionality (reminders) |
 | User IDs (anonymous sign-in) | Yes | App functionality, account management |
 | User-generated content (title, dedication, reservations) | Yes | App functionality |
+| Other user-generated content (suggestions, bug reports) | Optional | App functionality, developer communications |
+| Device or other info (browser type, sent with a report) | Optional | App functionality |
 
 - Encrypted in transit: **Yes**. Users can request deletion: **Yes** (after step 2).
 - Shared with third parties: **No**. Judgment: members and the organizer see data because the user chose to join, and Firebase is a service provider.
@@ -128,7 +130,7 @@ Replace the bracketed parts.
     سياسة الخصوصية – ختمة (آخر تحديث: [التاريخ])
 
     • المسؤول: [الاسم] – [بريد التواصل].
-    • ما نحفظه: الاسم الذي تكتبه، ورقم هاتفك إن أدخلته (اختياري)، وعنوان الختمة وإهداؤها وتاريخها، والأجزاء التي تحجزها وتتمّها، ومعرّف مجهول ينشئه التطبيق لجهازك.
+    • ما نحفظه: الاسم الذي تكتبه، ورقم هاتفك إن أدخلته (اختياري)، وعنوان الختمة وإهداؤها وتاريخها، والأجزاء التي تحجزها وتتمّها، ومعرّف مجهول ينشئه التطبيق لجهازك، وما ترسله في صفحة الاقتراحات (نص الملاحظة، واسمك إن كتبته، ورقم الإصدار ونوع المتصفح).
     • من يراه: يرى المشاركون في الختمة الأسماء والأجزاء. ولا يرى رقمك من المشاركين إلا منظِّم الختمة. ويستطيع مطوّر التطبيق الوصول إلى البيانات المخزَّنة لإدارة الخدمة.
     • الغرض: تشغيل الختمة والتذكير بها فقط. لا إعلانات، ولا بيع للبيانات.
     • المزوّدون: تُخزَّن البيانات لدى Google Firebase، وتُحمَّل الخطوط من Google Fonts.
@@ -137,7 +139,7 @@ Replace the bracketed parts.
     Privacy policy – Khatma (last updated: [date])
 
     • Controller: [name] – [contact email].
-    • Data kept: the name you type, your phone number if you add it (optional), the khatma's title, dedication and date, the parts you reserve and finish, and an anonymous ID created for your device.
+    • Data kept: the name you type, your phone number if you add it (optional), the khatma's title, dedication and date, the parts you reserve and finish, an anonymous ID created for your device, and anything you send from the suggestions page (your text, your name if you add it, the app version and your browser type).
     • Who sees it: members of a khatma see names and parts. Among members, only the organizer sees your number. The developer can access stored data to run the service.
     • Purpose: running the khatma and its reminders only. No ads, no sale of data.
     • Providers: data is stored in Google Firebase; fonts load from Google Fonts.
