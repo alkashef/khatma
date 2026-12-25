@@ -211,7 +211,7 @@ function board(code, s, ui) {
       <button class="btn plain" data-act="close">إغلاق</button></div>`;
   }
   const run = work => async () => { const n = ui.selected; ui.selected = null; ui.redraw(); await act(() => work(n)); };
-  screen(`<header><a class="back" href="#/" aria-label="رجوع">›</a><div class="grow"><h1>${esc(k.title)}</h1>${[dedicated(k), dates(k)].filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('')}</div><a class="invite" href="#/k/${code}/share">دعوة</a>${homeStar(40)}</header>
+  screen(`<header><a class="back" href="#/" aria-label="رجوع">›</a><div class="grow"><h1>${esc(k.title)}</h1>${[dedicated(k), dates(k)].filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('')}</div>${homeStar(40)}</header>
     <div class="body board"><div class="progress-head"><b>اكتمل ${ar(done)} من ٣٠</b><span>المتاح ${ar(30 - entries.length)}</span></div>
     <div class="progress"><i style="width:${Math.round(done / 30 * 100)}%"></i></div>
     <div class="grid">${tiles}</div>

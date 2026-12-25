@@ -33,7 +33,6 @@ header svg { width: 34px; height: 34px; }
 .home-big svg { width: 56px; height: 56px; }
 .home-big svg g { stroke: var(--gold); }
 .back { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 28px; }
-.invite { min-height: 44px; display: flex; align-items: center; padding: 0 4px; font-size: 14px; color: var(--gold-light); }
 .hero { flex: none; text-align: center; padding: 48px 24px 28px; background: var(--lapis); color: #fff; border-radius: 0 0 28px 28px; }
 .hero svg { width: 56px; height: 56px; }
 .hero h1 { font-size: 34px; margin-top: 8px; }
