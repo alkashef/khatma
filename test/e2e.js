@@ -18,6 +18,8 @@ const shot = process.env.SHOTS;
   const state = async (p, n, cls) => p.waitForSelector(`.juz.${cls}[data-arg="${n}"]`);
 
   const a = await open(), b = await open();
+  const home = a.locator('.hero').getByRole('link', { name: 'localhost:5000' });
+  if (await home.getAttribute('href') !== 'http://localhost:5000/' || await home.getAttribute('target') !== '_blank') throw new Error('home address link');
   await a.getByRole('link', { name: 'عن التطبيق' }).click();
   await a.waitForSelector('text=الإصدار ' + version);
   if (await a.getByRole('link', { name: 'الشيفرة المصدرية على GitHub' }).getAttribute('href') !== 'https://github.com/alkashef/khatma') throw new Error('source link');
@@ -38,7 +40,7 @@ const shot = process.env.SHOTS;
   await a.waitForURL(/share/);
   const code = a.url().match(/k\/(\w+)/)[1];
   await snap(a, '2-share');
-  await a.getByText('الذهاب إلى لوحة الأجزاء').click();
+  await a.getByRole('link', { name: 'لوحة الأجزاء' }).click();
 
   await b.goto('http://localhost:5000/#/join/' + code);
   await b.fill('#name', '<b>مريم</b>');
@@ -58,9 +60,16 @@ const shot = process.env.SHOTS;
   await juz(a, 7).click(); await press(a, 'أتممت القراءة');
   await state(b, 7, 'done');
   if (!(await juz(b, 7).innerText()).includes('✓ مكتمل')) throw new Error('done tile text');
+  // Your own parts have their own fill, reserved or read, unlike anyone else's.
+  const fill = (p, n) => juz(p, n).evaluate(e => getComputedStyle(e).backgroundColor);
+  const fills = [await fill(a, 1), await fill(a, 5), await fill(b, 5), await fill(b, 7), await fill(a, 7)];
+  if (new Set(fills).size !== 5) throw new Error('tile fills: ' + fills);
   await snap(a, '3-board');
   await juz(a, 5).click(); await a.waitForSelector('text=الحالة: لم يكتمل بعد'); await snap(a, '4-sheet'); await press(a, 'إغلاق');
-  await a.getByText('تذكير عبر واتساب').click(); await snap(a, '5-remind');
+  await a.getByText('تذكير عبر واتساب').click();
+  const reminder = await a.locator('.bubble').innerText();
+  for (const part of ['المحجوز: ٢ من ٣٠', 'المتاح: ٢٨ من ٣٠', 'المقروء: ١ من ٢', `http://localhost:5000/#/join/${code}\n`, 'التطبيق:\nhttp://localhost:5000']) if (!reminder.includes(part)) throw new Error('reminder lacks ' + part);
+  await snap(a, '5-remind');
   await a.goBack();
   await a.getByText('إدارة').click(); await a.waitForSelector('text=المشاركون'); await snap(a, '6-manage');
   await press(a, 'إتاحة');
