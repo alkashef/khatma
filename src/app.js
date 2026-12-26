@@ -286,7 +286,7 @@ function board(code, s, ui, viewer = false) {
     const holder = !j ? '' : (j.status === 'done' ? 'أتمّ قراءته: ' : 'محجوز لدى: ') + j.name;
     const status = !j ? 'متاح للقراءة' : j.status === 'done' ? `مكتمل ${since(j.doneAt)}` : `لم يكتمل بعد · ${since(j.claimedAt)}`;
     const change = open && !viewer;
-    sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}"></i>الحالة: ${status}</p>
+    sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}${own ? ' own' : ''}"></i>الحالة: ${status}</p>
       <div class="actions">${change && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
       ${change && own && j.status === 'taken' ? '<button class="btn primary" data-act="finish">أتممت القراءة</button><button class="btn" data-act="free">التخلي عن الجزء</button>' : ''}
       ${change && own && j.status === 'done' ? '<button class="btn" data-act="undo">تراجع عن الإتمام</button>' : ''}

@@ -1,5 +1,5 @@
 /* Lapis and gold. Every screen fits the phone: header and buttons stay put, only the middle can scroll. */
-:root { --lapis: #16325C; --gold: #C9962E; --gold-light: #E7C16A; --teal: #0F6B63; --ink: #14213D; --soft: #4F5B6E; --pale: #D5DEEE; --page: #F4F6F7; --line: #DCE2EA; --dash: #7C889B; --taken: #F1DCA6; --danger: #9B1C1C; }
+:root { --lapis: #16325C; --gold: #C9962E; --gold-light: #E7C16A; --teal: #0F6B63; --mine: #A9DDD3; --ink: #14213D; --soft: #4F5B6E; --pale: #D5DEEE; --page: #F4F6F7; --line: #DCE2EA; --dash: #7C889B; --taken: #F1DCA6; --danger: #9B1C1C; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 15px 'IBM Plex Sans Arabic', sans-serif; overflow-wrap: break-word; }
@@ -106,14 +106,17 @@ footer > .btn.whatsapp { flex-grow: 1.3; }
 .juz.free span { color: var(--soft); }
 .juz.taken { background: var(--taken); }
 .juz.done { background: var(--lapis); color: #fff; }
-.juz.own { border: 3px solid var(--teal); }
+/* Your own parts are teal: light while reserved, solid once read. */
+.juz.own { background: var(--mine); border: 3px solid var(--teal); }
+.juz.own.done { background: var(--teal); }
 .legend { display: flex; justify-content: space-between; gap: 8px; padding: 0 4px; font-size: 13px; color: var(--soft); }
 .legend span { display: flex; gap: 6px; align-items: center; }
 .legend i, .status i { width: 14px; height: 14px; border-radius: 4px; }
 .legend .free, .status .free { background: #fff; border: 1px dashed var(--dash); }
 .legend .taken, .status .taken { background: var(--taken); }
 .legend .done, .status .done { background: var(--lapis); }
-.legend .own { border: 3px solid var(--teal); }
+.legend .own, .status .own { background: var(--mine); border: 3px solid var(--teal); }
+.status .own.done { background: var(--teal); }
 
 /* juz' panel */
 .shade { position: fixed; inset: 0; background: rgba(10, 20, 40, .55); }

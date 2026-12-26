@@ -60,6 +60,10 @@ const shot = process.env.SHOTS;
   await juz(a, 7).click(); await press(a, 'أتممت القراءة');
   await state(b, 7, 'done');
   if (!(await juz(b, 7).innerText()).includes('✓ مكتمل')) throw new Error('done tile text');
+  // Your own parts have their own fill, reserved or read, unlike anyone else's.
+  const fill = (p, n) => juz(p, n).evaluate(e => getComputedStyle(e).backgroundColor);
+  const fills = [await fill(a, 1), await fill(a, 5), await fill(b, 5), await fill(b, 7), await fill(a, 7)];
+  if (new Set(fills).size !== 5) throw new Error('tile fills: ' + fills);
   await snap(a, '3-board');
   await juz(a, 5).click(); await a.waitForSelector('text=الحالة: لم يكتمل بعد'); await snap(a, '4-sheet'); await press(a, 'إغلاق');
   await a.getByText('تذكير عبر واتساب').click();
