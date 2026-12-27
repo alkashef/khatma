@@ -7,6 +7,21 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Notification choices: each person's own, unreadable by anyone else. The sender (functions/) bypasses these rules.
+    match /settings/{uid} {
+      function own() { return request.auth != null && request.auth.uid == uid; }
+      allow get, delete: if own();
+      allow create, update: if own()
+        && request.resource.data.keys().hasAll(['progress', 'reminder', 'due', 'every', 'hour', 'from', 'zone'])
+        && request.resource.data.keys().hasOnly(['progress', 'reminder', 'due', 'every', 'hour', 'from', 'zone', 'fid'])
+        && request.resource.data.progress is bool && request.resource.data.reminder is bool && request.resource.data.due is bool
+        && request.resource.data.every in [1, 2, 3, 7]
+        && request.resource.data.hour is int && request.resource.data.hour >= 0 && request.resource.data.hour <= 23
+        && request.resource.data.from is string && request.resource.data.from.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.zone is string && request.resource.data.zone.size() <= 60
+        && (!('fid' in request.resource.data) || (request.resource.data.fid is string && request.resource.data.fid.size() <= 200));
+    }
+
     // Suggestions and bug reports: anyone can send one; only the app owner reads or removes them.
     match /feedback/{id} {
       allow create: if request.auth != null

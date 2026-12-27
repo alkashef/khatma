@@ -7,3 +7,6 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "219219624663",
   appId: "1:219219624663:web:e0f8a3147fb342c2f7e692"
 };
+// Public key for notifications (Firebase console > Project settings > Cloud Messaging > Web Push certificates).
+// While it is empty the app does not offer notifications.
+window.PUSH_KEY = "";

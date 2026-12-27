@@ -16,3 +16,18 @@ self.addEventListener('fetch', e => {
     return res;
   }).catch(() => caches.match(e.request)));
 });
+
+// Notifications, sent by functions/.
+self.addEventListener('push', e => {
+  const { title = 'ختمة', body = '', tag, url = '/' } = e.data?.json().data || {};
+  e.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-192.png', lang: 'ar', dir: 'rtl', data: { url } }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL(e.notification.data.url, location.origin).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async ([open]) => {
+    if (!open) return clients.openWindow(url);
+    await open.focus();
+    return open.navigate(url);
+  }));
+});

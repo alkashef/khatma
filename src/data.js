@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
+import { getMessaging, register, onRegistered } from 'firebase/messaging';
 import {
   initializeFirestore, persistentLocalCache, connectFirestoreEmulator, doc, collection, getDoc, getDocs, getDocsFromServer,
   setDoc, updateDoc, deleteDoc, onSnapshot, runTransaction, writeBatch, serverTimestamp, deleteField
@@ -21,6 +22,19 @@ export async function signIn() {
   if (!auth.currentUser) await signInAnonymously(auth);
   uid = auth.currentUser.uid;
 }
+
+// Notifications. One record per person covers all their khatmas; no record means everything is off.
+export const canNotify = local || !!window.PUSH_KEY;
+export const mySettings = async () => { const s = await getDoc(doc(db, 'settings', uid)); return s.exists() ? s.data() : null; };
+export const saveSettings = values => setDoc(doc(db, 'settings', uid), values);
+// This device's address for messages. The browser must already have allowed notifications.
+let address;
+export const pushAddress = () => address ??= (local ? Promise.resolve('local') : new Promise((resolve, reject) => {
+  const messaging = getMessaging(app);
+  onRegistered(messaging, resolve);
+  setTimeout(() => reject(new Error('push registration timed out')), 20000);
+  navigator.serviceWorker.ready.then(serviceWorkerRegistration => register(messaging, { vapidKey: window.PUSH_KEY, serviceWorkerRegistration })).catch(reject);
+})).catch(e => { address = undefined; throw e; });
 
 const kRef = c => doc(db, 'khatmas', c);
 const sub = (c, ...p) => doc(db, 'khatmas', c, ...p);

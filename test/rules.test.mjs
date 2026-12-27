@@ -131,3 +131,18 @@ test('anyone sends feedback; only the app owner reads it', async () => {
   await assertFails(updateDoc(at(boss, '1'), { text: 'y' }));
   await assertSucceeds(deleteDoc(at(boss, '1')));
 });
+
+test('notification choices are private and well formed', async () => {
+  const at = (db, id) => doc(db, 'settings/' + id);
+  const mine = { progress: true, reminder: false, due: false, every: 1, hour: 20, from: '2027-03-01', zone: 'Africa/Cairo', fid: 'x' };
+  await assertSucceeds(getDoc(at(ann, 'ann')));
+  await assertSucceeds(setDoc(at(ann, 'ann'), mine));
+  await assertFails(getDoc(at(bob, 'ann')));
+  await assertFails(getDocs(collection(ann, 'settings')));
+  await assertFails(setDoc(at(bob, 'ann'), mine));
+  await assertFails(setDoc(at(env.unauthenticatedContext().firestore(), 'ann'), mine));
+  for (const bad of [{ every: 5 }, { hour: 24 }, { hour: '8' }, { progress: 'yes' }, { from: 'x' }, { extra: 1 }]) await assertFails(setDoc(at(ann, 'ann'), { ...mine, ...bad }));
+  const { fid, ...off } = mine;
+  await assertSucceeds(setDoc(at(ann, 'ann'), off));
+  await assertSucceeds(deleteDoc(at(ann, 'ann')));
+});

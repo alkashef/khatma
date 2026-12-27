@@ -89,7 +89,7 @@ async function home(alive) {
     if (await act(() => data.deleteKhatma(c))) { mine.remove(c); toast('حُذفت الختمة'); route(); }
   };
   let admin = false;
-  const draw = cards => screen(`<div class="hero"><a class="about" href="#/about" aria-label="عن التطبيق"><span>i</span></a>${star(96)}<h1>ختمة</h1><p>${appLink()}</p></div>
+  const draw = cards => screen(`<div class="hero"><a class="about" href="#/about" aria-label="عن التطبيق"><span>i</span></a>${data.canNotify ? '<a class="about bell" href="#/settings" aria-label="الإشعارات"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></span></a>' : ''}${star(96)}<h1>ختمة</h1><p>${appLink()}</p></div>
     <div class="body">${admin ? '<a class="btn small" href="#/all">كل الختمات</a>' : ''}${cards}</div>
     <footer><a class="btn primary" href="#/create">إنشاء ختمة جديدة</a><a class="btn" href="#/join">الانضمام برمز</a></footer>`, { del: remove });
   draw(codes.length ? '<p class="muted center">جارٍ التحميل…</p>' : '<p class="muted center">لا ختمات بعد</p>');
@@ -153,6 +153,61 @@ function about() {
     send: () => whatsapp(`ختمة: نختم القرآن معًا. ابدأ ختمتك من هنا:\n${app}`),
     copy: () => navigator.clipboard.writeText(app).then(() => toast('نُسخ الرابط'), () => toast(app))
   });
+}
+
+// One page for the person's notifications, across all their khatmas. Each change saves at once.
+const today = () => new Date().toLocaleDateString('en-CA');
+const pushSupported = () => 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
+async function settings(alive) {
+  const page = body => screen(header('الإشعارات', 'كلها اختيارية', '#/') + `<div class="body">${body}</div>`);
+  page('<p class="muted center">جارٍ التحميل…</p>');
+  if (!data.canNotify) return void location.replace('#/');
+  let saved = { progress: false, reminder: false, due: false, every: 1, hour: 20 };
+  const loaded = await act(async () => { saved = { ...saved, ...await data.mySettings() }; });
+  if (!alive()) return;
+  if (!loaded) return page('<p class="muted center">تعذّر تحميل الإعدادات</p>');
+  const supported = pushSupported();
+  const toggle = (key, title, note) => `<label class="card row switch"><span class="grow"><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" name="${key}" ${saved[key] ? 'checked' : ''} ${supported ? '' : 'disabled'}></label>`;
+  const pick = (key, label, options) => `<label class="field grow">${label}<select name="${key}">${options.map(([value, text]) => `<option value="${value}" ${value === saved[key] ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
+  const hourText = h => new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', hour12: true, dayPeriod: 'short' }).format(new Date(2020, 0, 1, h));
+  page(`${toggle('progress', 'تقدّم الختمة', 'عندما يُتمّ مشارك آخر قراءة جزء')}
+    ${toggle('reminder', 'تذكير بأجزائي', 'ما حجزته ولم تُتمّ قراءته')}
+    <div class="row when" ${saved.reminder ? '' : 'hidden'}>${pick('every', 'التكرار', [[1, 'كل يوم'], [2, 'كل يومين'], [3, 'كل ٣ أيام'], [7, 'كل أسبوع']])}${pick('hour', 'الساعة', Array.from({ length: 24 }, (_, h) => [h, hourText(h)]))}</div>
+    ${toggle('due', 'موعد الختمة ونتيجتها', 'عند اكتمالها، أو صباح اليوم التالي لموعدها إن لم تكتمل')}
+    <p class="muted" id="push-note">${!supported ? 'هذا المتصفح لا يدعم الإشعارات. على iPhone: أضِف التطبيق إلى الشاشة الرئيسية، ثم افتحه من هناك.' : 'تشمل كل ختماتك، وتصل إلى هذا الجهاز وحده.'}</p>`);
+  const inputs = root.querySelectorAll('.body input, .body select');
+  const store = async (key, value) => {
+    const next = { ...saved, [key]: value };
+    // A new schedule counts its days from today.
+    if (!saved.from || key === 'reminder' || key === 'every') next.from = today();
+    next.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const any = next.progress || next.reminder || next.due;
+    delete next.fid;
+    if (any) {
+      if (await Notification.requestPermission() !== 'granted') return toast('الإشعارات محظورة. اسمح بها من إعدادات المتصفح لهذا الموقع.'), false;
+      next.fid = await data.pushAddress();
+    }
+    await data.saveSettings(next);
+    saved = next;
+    localStorage.setItem('notify', any ? '1' : '');
+    return true;
+  };
+  inputs.forEach(el => el.onchange = async () => {
+    const isSwitch = el.type === 'checkbox', before = saved[el.name];
+    inputs.forEach(i => { i.disabled = true; });
+    let ok = false;
+    await act(async () => { ok = await store(el.name, isSwitch ? el.checked : Number(el.value)); });
+    inputs.forEach(i => { i.disabled = false; });
+    if (ok) toast('حُفظ');
+    else if (isSwitch) el.checked = before; else el.value = before;
+    root.querySelector('.when')?.toggleAttribute('hidden', !saved.reminder);
+  });
+}
+// The device's address can change over time, so it is checked at each start while notifications are on.
+async function refreshPush() {
+  if (!data.canNotify || !localStorage.getItem('notify') || !pushSupported() || Notification.permission !== 'granted') return;
+  const [saved, fid] = await Promise.all([data.mySettings(), data.pushAddress()]);
+  if (saved && saved.fid !== fid) await data.saveSettings({ ...saved, fid });
 }
 
 function feedback() {
@@ -413,6 +468,7 @@ async function route() {
   else if (view === 'all') allPage(alive);
   else if (view === 'about') about();
   else if (view === 'feedback') feedback();
+  else if (view === 'settings') settings(alive);
   else if (view === 'inbox') inbox(alive);
   else if (view === 'k' && page === 'phone') phonePage(alive, cleanCode(arg));
   else if (view === 'k') khatmaRoute(alive, cleanCode(arg), page);
@@ -429,6 +485,7 @@ async function start() {
   }
   window.addEventListener('hashchange', route);
   route();
+  refreshPush().catch(console.warn);
 }
 
 // Size the app to what is really visible: the address bar and the keyboard both take space away.
