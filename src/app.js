@@ -10,6 +10,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
 const showCode = c => c.slice(0, 4) + '-' + c.slice(4);
 const link = c => `${location.origin}/#/join/${c}`;
+const appLink = (cls = '') => `<a class="${cls}" href="${location.origin}/" target="_blank" rel="noopener" dir="ltr">${location.host}</a>`;
 const whatsapp = (text, phone = '') => window.open(`https://wa.me/${phone.slice(1)}?text=` + encodeURIComponent(text), '_blank', 'noopener');
 // Optional. Accepts Arabic digits and spacing; the country code is required so WhatsApp can open the chat.
 // Returns '' when left empty and null when it is not a usable number.
@@ -88,7 +89,7 @@ async function home(alive) {
     if (await act(() => data.deleteKhatma(c))) { mine.remove(c); toast('حُذفت الختمة'); route(); }
   };
   let admin = false;
-  const draw = cards => screen(`<div class="hero"><a class="about" href="#/about" aria-label="عن التطبيق"><span>i</span></a>${star(96)}<h1>ختمة</h1><p>نختم القرآن معًا</p></div>
+  const draw = cards => screen(`<div class="hero"><a class="about" href="#/about" aria-label="عن التطبيق"><span>i</span></a>${data.canNotify ? '<a class="about bell" href="#/settings" aria-label="الإشعارات"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></span></a>' : ''}${star(96)}<h1>ختمة</h1><p>${appLink()}</p></div>
     <div class="body">${admin ? '<a class="btn small" href="#/all">كل الختمات</a>' : ''}${cards}</div>
     <footer><a class="btn primary" href="#/create">إنشاء ختمة جديدة</a><a class="btn" href="#/join">الانضمام برمز</a></footer>`, { del: remove });
   draw(codes.length ? '<p class="muted center">جارٍ التحميل…</p>' : '<p class="muted center">لا ختمات بعد</p>');
@@ -101,7 +102,7 @@ async function home(alive) {
       const juz = Object.values(all);
       const done = juz.filter(j => j.status === 'done').length;
       const my = Object.entries(all).filter(([, j]) => j.uid === data.uid).map(([n]) => ar(n));
-      return `<div class="card row"><a class="row grow" href="#/k/${c}">${ring(done)}<div class="grow"><b class="title">${esc(k.title)}</b><small>اكتمل ${ar(done)} من ٣٠${my.length > 3 ? ' · أجزاؤك: ' + ar(my.length) : my.length ? ' · أجزاؤك: ' + my.join('، ') : ''}</small><small>المشاركون: ${ar(Object.keys(people).length)}</small></div></a>${k.owner === data.uid ? `<button class="btn small del" data-act="del" data-arg="${c}" aria-label="حذف «${esc(k.title)}»">حذف</button>` : ''}</div>`;
+      return `<div class="card row"><a class="row grow" href="#/k/${c}">${ring(done)}<div class="grow"><b class="title">${esc(k.title)}</b><small>اكتمل ${ar(done)} من ٣٠</small>${my.length ? `<small>أجزاؤك: ${my.length > 3 ? ar(my.length) : my.join('، ')}</small>` : ''}<small>المشاركون: ${ar(Object.keys(people).length)}</small></div></a>${k.owner === data.uid ? `<button class="btn small del" data-act="del" data-arg="${c}" aria-label="حذف «${esc(k.title)}»">حذف</button>` : ''}</div>`;
     } catch (e) {
       if (e.code === 'permission-denied') mine.remove(c);
       return '';
@@ -145,13 +146,68 @@ function about() {
   const app = location.origin + '/';
   const built = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(BUILT + 'T12:00:00'));
   screen(header('عن التطبيق', '', '#/') + `<div class="body center">${star(96)}<p>ختمة: نختم القرآن مع الأهل والأصدقاء.</p>
-    <div class="code"><small>لمن يريد أن يبدأ ختمة</small><a class="url" href="${app}" dir="ltr">${location.host}</a></div>
-    <div class="actions"><a class="btn" href="#/feedback">اقتراح أو إبلاغ عن خلل</a><a class="btn" href="${SOURCE}" target="_blank" rel="noopener">الشيفرة المصدرية على GitHub</a></div>
+    <div class="code wide"><small>لمن يريد أن يبدأ ختمة</small>${appLink('url')}</div>
+    <div class="actions stack wide"><a class="btn" href="#/feedback">اقتراح أو إبلاغ عن خلل</a><a class="btn" href="${SOURCE}" target="_blank" rel="noopener">الشيفرة المصدرية على GitHub</a></div>
     <small class="muted">الإصدار <bdi dir="ltr">${version}</bdi> · ${built}</small></div>
     <footer><button class="btn whatsapp" data-act="send">إرسال عبر واتساب</button><button class="btn" data-act="copy">نسخ رابط التطبيق</button></footer>`, {
     send: () => whatsapp(`ختمة: نختم القرآن معًا. ابدأ ختمتك من هنا:\n${app}`),
     copy: () => navigator.clipboard.writeText(app).then(() => toast('نُسخ الرابط'), () => toast(app))
   });
+}
+
+// One page for the person's notifications, across all their khatmas. Each change saves at once.
+const today = () => new Date().toLocaleDateString('en-CA');
+const pushSupported = () => 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator;
+async function settings(alive) {
+  const page = body => screen(header('الإشعارات', 'كلها اختيارية', '#/') + `<div class="body">${body}</div>`);
+  page('<p class="muted center">جارٍ التحميل…</p>');
+  if (!data.canNotify) return void location.replace('#/');
+  let saved = { progress: false, reminder: false, due: false, every: 1, hour: 20 };
+  const loaded = await act(async () => { saved = { ...saved, ...await data.mySettings() }; });
+  if (!alive()) return;
+  if (!loaded) return page('<p class="muted center">تعذّر تحميل الإعدادات</p>');
+  const supported = pushSupported();
+  const toggle = (key, title, note) => `<label class="card row switch"><span class="grow"><b>${title}</b><small>${note}</small></span><input type="checkbox" role="switch" name="${key}" ${saved[key] ? 'checked' : ''} ${supported ? '' : 'disabled'}></label>`;
+  const pick = (key, label, options) => `<label class="field grow">${label}<select name="${key}">${options.map(([value, text]) => `<option value="${value}" ${value === saved[key] ? 'selected' : ''}>${text}</option>`).join('')}</select></label>`;
+  const hourText = h => new Intl.DateTimeFormat('ar-EG', { hour: 'numeric', hour12: true, dayPeriod: 'short' }).format(new Date(2020, 0, 1, h));
+  page(`${toggle('progress', 'تقدّم الختمة', 'عندما يُتمّ مشارك آخر قراءة جزء')}
+    ${toggle('reminder', 'تذكير بأجزائي', 'ما حجزته ولم تُتمّ قراءته')}
+    <div class="row when" ${saved.reminder ? '' : 'hidden'}>${pick('every', 'التكرار', [[1, 'كل يوم'], [2, 'كل يومين'], [3, 'كل ٣ أيام'], [7, 'كل أسبوع']])}${pick('hour', 'الساعة', Array.from({ length: 24 }, (_, h) => [h, hourText(h)]))}</div>
+    ${toggle('due', 'موعد الختمة ونتيجتها', 'عند اكتمالها، أو صباح اليوم التالي لموعدها إن لم تكتمل')}
+    <p class="muted" id="push-note">${!supported ? 'هذا المتصفح لا يدعم الإشعارات. على iPhone: أضِف التطبيق إلى الشاشة الرئيسية، ثم افتحه من هناك.' : 'تشمل كل ختماتك، وتصل إلى هذا الجهاز وحده.'}</p>`);
+  const inputs = root.querySelectorAll('.body input, .body select');
+  const store = async (key, value) => {
+    const next = { ...saved, [key]: value };
+    // A new schedule counts its days from today.
+    if (!saved.from || key === 'reminder' || key === 'every') next.from = today();
+    next.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const any = next.progress || next.reminder || next.due;
+    delete next.fid;
+    if (any) {
+      if (await Notification.requestPermission() !== 'granted') return toast('الإشعارات محظورة. اسمح بها من إعدادات المتصفح لهذا الموقع.'), false;
+      next.fid = await data.pushAddress();
+    }
+    await data.saveSettings(next);
+    saved = next;
+    localStorage.setItem('notify', any ? '1' : '');
+    return true;
+  };
+  inputs.forEach(el => el.onchange = async () => {
+    const isSwitch = el.type === 'checkbox', before = saved[el.name];
+    inputs.forEach(i => { i.disabled = true; });
+    let ok = false;
+    await act(async () => { ok = await store(el.name, isSwitch ? el.checked : Number(el.value)); });
+    inputs.forEach(i => { i.disabled = false; });
+    if (ok) toast('حُفظ');
+    else if (isSwitch) el.checked = before; else el.value = before;
+    root.querySelector('.when')?.toggleAttribute('hidden', !saved.reminder);
+  });
+}
+// The device's address can change over time, so it is checked at each start while notifications are on.
+async function refreshPush() {
+  if (!data.canNotify || !localStorage.getItem('notify') || !pushSupported() || Notification.permission !== 'granted') return;
+  const [saved, fid] = await Promise.all([data.mySettings(), data.pushAddress()]);
+  if (saved && saved.fid !== fid) await data.saveSettings({ ...saved, fid });
 }
 
 function feedback() {
@@ -259,7 +315,7 @@ function share(code, k) {
   screen(header('دعوة المشاركين', '', '#/') + `<div class="body center">${star(120)}<p>«${esc(k.title)}»</p>
     <div class="code"><small>رمز الختمة</small><b dir="ltr">${showCode(code)}</b></div>
     <p class="muted">من يملك الرابط يستطيع الانضمام، فأرسله لمن تعرف.</p></div>
-    <footer><button class="btn whatsapp" data-act="send">إرسال الدعوة عبر واتساب</button><button class="btn" data-act="copy">نسخ الرابط</button><a class="btn plain" href="#/k/${code}">الذهاب إلى لوحة الأجزاء</a></footer>`, {
+    <footer><button class="btn whatsapp" data-act="send">إرسال بواتساب</button><button class="btn" data-act="copy">نسخ الرابط</button><a class="btn plain" href="#/k/${code}">لوحة الأجزاء</a></footer>`, {
     send: () => whatsapp(message),
     copy: () => navigator.clipboard.writeText(link(code)).then(() => toast('نُسخ الرابط'), () => toast(link(code)))
   });
@@ -285,7 +341,7 @@ function board(code, s, ui, viewer = false) {
     const holder = !j ? '' : (j.status === 'done' ? 'أتمّ قراءته: ' : 'محجوز لدى: ') + j.name;
     const status = !j ? 'متاح للقراءة' : j.status === 'done' ? `مكتمل ${since(j.doneAt)}` : `لم يكتمل بعد · ${since(j.claimedAt)}`;
     const change = open && !viewer;
-    sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}"></i>الحالة: ${status}</p>
+    sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="تفاصيل الجزء"><h2>الجزء ${ar(ui.selected)}</h2>${holder ? `<p>${esc(holder)}</p>` : ''}<p class="status"><i class="${j ? j.status : 'free'}${own ? ' own' : ''}"></i>الحالة: ${status}</p>
       <div class="actions">${change && !j ? '<button class="btn primary" data-act="claim">أحجز هذا الجزء</button>' : ''}
       ${change && own && j.status === 'taken' ? '<button class="btn primary" data-act="finish">أتممت القراءة</button><button class="btn" data-act="free">التخلي عن الجزء</button>' : ''}
       ${change && own && j.status === 'done' ? '<button class="btn" data-act="undo">تراجع عن الإتمام</button>' : ''}
@@ -342,9 +398,9 @@ function manage(code, s, ui) {
 
 function remind(code, s) {
   const { khatma: k, juz } = s;
-  const free = Array.from({ length: 30 }, (_, i) => i + 1).filter(n => !juz[n]).map(ar);
+  const booked = Object.keys(juz).length; // Everyone's parts, read or not.
   const done = Object.values(juz).filter(j => j.status === 'done').length;
-  const message = `السلام عليكم ورحمة الله\nفي «${k.title}» اكتمل ${ar(done)} من ٣٠ جزءًا.\n${free.length ? 'الأجزاء المتاحة: ' + free.join('، ') + '\n' : ''}ومن حجز جزءًا فلا ينسَ قراءته، تقبّل الله منكم.\n${link(code)}`;
+  const message = `السلام عليكم ورحمة الله\nفي «${k.title}»:\n• المحجوز: ${ar(booked)} من ٣٠\n• المتاح: ${ar(30 - booked)} من ٣٠\n${booked ? `• المقروء: ${ar(done)} من ${ar(booked)}\n` : ''}ومن حجز جزءًا فلا ينسَ قراءته، تقبّل الله منكم.\nرابط هذه الختمة:\n${link(code)}\nالتطبيق:\n${location.origin}`;
   screen(header('تذكير', 'راجِع الرسالة قبل إرسالها', '#/k/' + code) + `<div class="body"><div class="bubble">${esc(message)}</div><p class="muted">لا تَذكر الرسالة أسماء المتأخرين.</p></div>
     <footer><button class="btn whatsapp" data-act="send">فتح واتساب</button></footer>`, { send: () => whatsapp(message) });
 }
@@ -412,6 +468,7 @@ async function route() {
   else if (view === 'all') allPage(alive);
   else if (view === 'about') about();
   else if (view === 'feedback') feedback();
+  else if (view === 'settings') settings(alive);
   else if (view === 'inbox') inbox(alive);
   else if (view === 'k' && page === 'phone') phonePage(alive, cleanCode(arg));
   else if (view === 'k') khatmaRoute(alive, cleanCode(arg), page);
@@ -428,6 +485,7 @@ async function start() {
   }
   window.addEventListener('hashchange', route);
   route();
+  refreshPush().catch(console.warn);
 }
 
 // Size the app to what is really visible: the address bar and the keyboard both take space away.
