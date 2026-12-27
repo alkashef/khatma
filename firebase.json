@@ -1,6 +1,5 @@
 {
-  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "functions": { "source": "functions", "ignore": ["node_modules", "*.log"] },
+  "firestore": { "rules": "firestore.rules" },
   "hosting": {
     "public": "public",
     "ignore": ["firebase.json", "**/.*"],

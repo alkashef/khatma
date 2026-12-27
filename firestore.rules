@@ -7,7 +7,7 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Notification choices: each person's own, unreadable by anyone else. The sender (functions/) bypasses these rules.
+    // Notification choices: each person's own, unreadable by anyone else.
     match /settings/{uid} {
       function own() { return request.auth != null && request.auth.uid == uid; }
       allow get, delete: if own();
