@@ -398,7 +398,9 @@ function manage(code, s, ui) {
     close: () => { ui.selected = null; ui.redraw(); },
     nudge: id => {
       const n = holders[id].unread;
-      whatsapp(`السلام عليكم ${holders[id].name}\nتذكير بقراءة ${n.length === 1 ? 'الجزء' : n.length === 2 ? 'الجزأين' : 'الأجزاء'} ${numbers(n)} من «${k.title}».\nتقبّل الله منك.\n${link(code)}`, phones[id]?.phone); // Without a number, WhatsApp asks whom to send it to.
+      const left = n.length === 1 ? 'الجزء ' + ar(n[0].n) : n.length === 2 ? `الجزآن ${ar(n[0].n)} و${ar(n[1].n)}` : 'الأجزاء ' + numbers(n);
+      const message = `السلام عليكم ${holders[id].name}\nبقي لك في «${k.title}»: ${left}.\n${k.endDate ? `موعد الختمة: ${dateText(k.endDate)}.\n` : ''}بعد القراءة، يُسجَّل الإتمام من هنا:\n${link(code)}\nتقبّل الله منك.`;
+      whatsapp(message, phones[id]?.phone); // Without a number, WhatsApp asks whom to send it to.
     },
     finish: n => act(() => data.finish(code, n)),
     undo: n => act(() => data.undo(code, n)),
@@ -413,7 +415,9 @@ function remind(code, s) {
   const { khatma: k, juz } = s;
   const booked = Object.keys(juz).length; // Everyone's parts, read or not.
   const done = Object.values(juz).filter(j => j.status === 'done').length;
-  const message = `السلام عليكم ورحمة الله\nفي «${k.title}»:\n• المحجوز: ${ar(booked)} من ٣٠\n• المتاح: ${ar(30 - booked)} من ٣٠\n${booked ? `• المقروء: ${ar(done)} من ${ar(booked)}\n` : ''}ومن حجز جزءًا فلا ينسَ قراءته، تقبّل الله منكم.\nرابط هذه الختمة:\n${link(code)}\nالتطبيق:\n${location.origin}`;
+  const unread = booked - done, free = 30 - booked;
+  const ask = [unread && 'من حجز جزءًا فلا ينسَ قراءته', free && 'من تيسّر له فليختر جزءًا متاحًا'].filter(Boolean).join('، و');
+  const message = `السلام عليكم ورحمة الله\n«${k.title}»${k.endDate ? `، وموعدها ${dateText(k.endDate)}` : ''}:\n• قُرئ: ${ar(done)} من ٣٠\n• محجوز ولم يُقرأ: ${ar(unread)}\n• متاح: ${ar(free)}\n${ask ? ask + ':\n' : ''}${link(code)}\nتقبّل الله منكم.`;
   screen(header('تذكير', 'راجِع الرسالة قبل إرسالها', '#/k/' + code) + `<div class="body"><div class="bubble">${esc(message)}</div><p class="muted">لا تَذكر الرسالة أسماء المتأخرين.</p></div>
     <footer><button class="btn whatsapp" data-act="send">فتح واتساب</button></footer>`, { send: () => whatsapp(message) });
 }
