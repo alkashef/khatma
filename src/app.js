@@ -377,9 +377,8 @@ function manage(code, s, ui) {
   const oldest = h => h.unread.length ? Math.min(...h.unread.map(j => j.claimedAt.toMillis())) : Infinity;
   const people = Object.entries(holders).sort(([, a], [, b]) => { const x = oldest(a), y = oldest(b); return x === y ? 0 : x - y; });
   const numbers = parts => parts.map(j => ar(j.n)).join('، ');
-  const canNudge = (id, h) => open && phones[id]?.phone && h.unread.length;
   const card = ([id, h]) => `<div class="card row"><div class="grow"><b>${esc(h.name)}</b><small>${[h.unread.length && 'لم يكتمل: ' + numbers(h.unread), h.read.length && 'مكتمل: ' + numbers(h.read)].filter(Boolean).join(' · ')}</small></div>
-    ${canNudge(id, h) ? `<button class="btn small nudge" data-act="nudge" data-arg="${esc(id)}">تذكير</button>` : ''}<button class="btn small" data-act="select" data-arg="${esc(id)}">تعديل</button></div>`;
+    ${open && h.unread.length ? `<button class="btn small nudge" data-act="nudge" data-arg="${esc(id)}">تذكير</button>` : ''}<button class="btn small" data-act="select" data-arg="${esc(id)}">تعديل</button></div>`;
 
   if (!holders[ui.selected]) ui.selected = null; // Their last part was just made available.
   let sheet = '';
@@ -399,7 +398,7 @@ function manage(code, s, ui) {
     close: () => { ui.selected = null; ui.redraw(); },
     nudge: id => {
       const n = holders[id].unread;
-      whatsapp(`السلام عليكم ${holders[id].name}\nتذكير بقراءة ${n.length === 1 ? 'الجزء' : n.length === 2 ? 'الجزأين' : 'الأجزاء'} ${numbers(n)} من «${k.title}».\nتقبّل الله منك.\n${link(code)}`, phones[id].phone);
+      whatsapp(`السلام عليكم ${holders[id].name}\nتذكير بقراءة ${n.length === 1 ? 'الجزء' : n.length === 2 ? 'الجزأين' : 'الأجزاء'} ${numbers(n)} من «${k.title}».\nتقبّل الله منك.\n${link(code)}`, phones[id]?.phone); // Without a number, WhatsApp asks whom to send it to.
     },
     finish: n => act(() => data.finish(code, n)),
     undo: n => act(() => data.undo(code, n)),

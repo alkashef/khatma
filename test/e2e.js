@@ -93,6 +93,10 @@ const shot = process.env.SHOTS;
   await a.goBack();
   await a.getByText('إدارة').click(); const person = name => a.locator('.manage .card', { hasText: name });
   await person('مريم').waitFor(); await snap(a, '6-manage');
+  // Without a saved number the reminder still opens, and WhatsApp asks whom to send it to.
+  await a.evaluate(() => { window.open = u => { window.sent = u; }; });
+  await person('مريم').getByRole('button', { name: 'تذكير' }).click();
+  if (!(await a.evaluate(() => window.sent)).startsWith('https://wa.me/?text=')) throw new Error('reminder without a number');
   // The organizer marks a part read, corrects it, then makes it available again.
   await person('مريم').getByRole('button', { name: 'تعديل' }).click();
   await press(a, 'مكتمل'); await state(b, 5, 'done'); await snap(a, '6-panel');
