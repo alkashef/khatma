@@ -142,14 +142,12 @@ footer > .btn.whatsapp { flex-grow: 1.3; }
 .code a.url { display: block; padding: 6px 0; font-weight: 700; font-size: 17px; text-decoration: underline; overflow-wrap: anywhere; }
 .code b.id { display: block; font: 700 15px monospace; letter-spacing: 0; overflow-wrap: anywhere; user-select: all; }
 .bubble { background: #fff; border: 1px solid var(--line); border-inline-start: 3px solid var(--teal); border-radius: 14px; padding: 14px 16px; white-space: pre-wrap; font-size: 14px; line-height: 1.9; overflow-wrap: anywhere; }
-.fold summary { font: 500 16px/40px 'Reem Kufi', sans-serif; cursor: pointer; }
-.fold .card, .fold p { margin-top: 6px; }
-.manage .card { padding: 6px 12px; }
-.manage .card small { line-height: 1.5; }
-.manage .card b + small.num { display: inline; margin-inline-start: 6px; }
-.manage bdi { white-space: nowrap; }
-.manage .row { gap: 8px; }
-.manage .btn.small { padding: 0 10px; }
+.manage { gap: 8px; }
+.manage .card { padding: 8px 12px; }
+.manage .row, .part { gap: 8px; }
+.manage .btn.small, .part .btn.small { padding: 0 12px; }
+.part { border-top: 1px solid var(--line); padding-top: 10px; }
+.part + .actions { margin-top: 6px; }
 .manage .btn.nudge { background: var(--teal); border-color: var(--teal); color: #fff; }
 
 /* completion screen */

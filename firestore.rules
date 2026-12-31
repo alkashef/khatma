@@ -7,7 +7,7 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Notification choices: each person's own, unreadable by anyone else. The sender (functions/) bypasses these rules.
+    // Notification choices: each person's own, unreadable by anyone else.
     match /settings/{uid} {
       function own() { return request.auth != null && request.auth.uid == uid; }
       allow get, delete: if own();
@@ -100,7 +100,8 @@ service cloud.firestore {
           && request.resource.data.name == get(/databases/$(db)/documents/khatmas/$(code)/members/$(request.auth.uid)).data.name
           && request.resource.data.status == 'taken'
           && request.resource.data.claimedAt == request.time;
-        allow update: if mine() && open()
+        // The organizer can also record a reading, or correct one, for someone who did not do it in the app.
+        allow update: if (mine() || owner()) && open()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])
           && request.resource.data.status in ['taken', 'done']
           // Screens date a completion from doneAt, so it must be the server's clock or absent.

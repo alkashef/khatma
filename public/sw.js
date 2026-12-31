@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   }).catch(() => caches.match(e.request)));
 });
 
-// Notifications, sent by functions/.
+// Notifications. Nothing sends them yet.
 self.addEventListener('push', e => {
   const { title = 'ختمة', body = '', tag, url = '/' } = e.data?.json().data || {};
   e.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-192.png', lang: 'ar', dir: 'rtl', data: { url } }));

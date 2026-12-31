@@ -364,43 +364,60 @@ function board(code, s, ui, viewer = false) {
   });
 }
 
+// Whoever holds a part, most overdue first; details and changes open in a panel.
 function manage(code, s, ui) {
   const { khatma: k, juz, members } = s;
   if (k.owner !== data.uid) return void location.replace('#/k/' + code);
-  const row = (a, b, act, arg, label) => `<div class="card row"><div class="grow"><b>${a}</b><small>${b}</small></div><button class="btn small" data-act="${act}" data-arg="${esc(arg)}">${label}</button></div>`;
-  const pending = Object.entries(juz).filter(([, j]) => j.status === 'taken').sort(([, a], [, b]) => a.claimedAt.toMillis() - b.claimedAt.toMillis());
-  const others = Object.entries(members).filter(([id]) => id !== data.uid);
-  const phones = s.phones || {};
-  const juzBy = (id, status) => Object.entries(juz).filter(([, j]) => j.uid === id && (!status || j.status === status)).map(([n]) => ar(n));
-  const person = ([id, m]) => {
-    const phone = phones[id]?.phone;
-    return `<div class="card row"><div class="grow"><b>${esc(m.name)}</b><small class="num">${phone ? `<bdi dir="ltr">${esc(phone)}</bdi>` : 'بلا رقم هاتف'}</small><small>أجزاؤه: ${juzBy(id).join('، ') || 'لا يوجد'}</small></div>${phone && k.status === 'open' ? `<button class="btn small nudge" data-act="nudge" data-arg="${esc(id)}">تذكير</button>` : ''}<button class="btn small" data-act="remove" data-arg="${esc(id)}">إزالة</button></div>`;
-  };
-  // Sections fold; the choice survives live updates.
-  ui.folded ||= {};
-  const section = (key, title, count, rows) => `<details class="fold" data-k="${key}" ${ui.folded[key] ? '' : 'open'}><summary>${title} (${ar(count)})</summary>${rows}</details>`;
-  const unfinished = pending.map(([n, j]) => row('الجزء ' + ar(n), `${esc(j.name)} · ${since(j.claimedAt)}`, 'release', n, 'إتاحة')).join('') || '<p class="muted">لا يوجد</p>';
-  screen(header('إدارة الختمة', 'للمنظِّم فقط', '#/k/' + code) + `<div class="body manage">
-    ${section('pending', 'أجزاء لم تكتمل', pending.length, unfinished)}
-    ${section('people', 'المشاركون', others.length, others.map(person).join('') || '<p class="muted">لم ينضم أحد بعد</p>')}
-    </div>${k.status === 'open' ? '<footer><button class="btn danger" data-act="shut">إغلاق الختمة</button></footer>' : ''}`, {
+  const open = k.status === 'open', phones = s.phones || {};
+  const holders = {};
+  for (const [n, j] of Object.entries(juz)) if (j.uid !== data.uid) {
+    const h = holders[j.uid] ||= { name: members[j.uid]?.name || j.name, unread: [], read: [] };
+    h[j.status === 'done' ? 'read' : 'unread'].push({ n, ...j });
+  }
+  const oldest = h => h.unread.length ? Math.min(...h.unread.map(j => j.claimedAt.toMillis())) : Infinity;
+  const people = Object.entries(holders).sort(([, a], [, b]) => { const x = oldest(a), y = oldest(b); return x === y ? 0 : x - y; });
+  const numbers = parts => parts.map(j => ar(j.n)).join('، ');
+  const card = ([id, h]) => `<div class="card row"><div class="grow"><b>${esc(h.name)}</b><small>${[h.unread.length && 'لم يكتمل: ' + numbers(h.unread), h.read.length && 'مكتمل: ' + numbers(h.read)].filter(Boolean).join(' · ')}</small></div>
+    ${open && h.unread.length ? `<button class="btn small nudge" data-act="nudge" data-arg="${esc(id)}">تذكير</button>` : ''}<button class="btn small" data-act="select" data-arg="${esc(id)}">تعديل</button></div>`;
+
+  if (!holders[ui.selected]) ui.selected = null; // Their last part was just made available.
+  let sheet = '';
+  if (ui.selected) {
+    const id = ui.selected, h = holders[id], phone = phones[id]?.phone;
+    const part = (j, note, buttons) => `<div class="row part"><div class="grow"><b>الجزء ${ar(j.n)}</b><small>${note}</small></div>${open ? buttons : ''}</div>`;
+    const button = (act, n, label, cls = '') => `<button class="btn small ${cls}" data-act="${act}" data-arg="${n}">${label}</button>`;
+    sheet = `<div class="shade" data-act="close"></div><div class="sheet" role="dialog" aria-label="أجزاء ${esc(h.name)}"><h2>${esc(h.name)}</h2><p class="muted">${phone ? `<bdi dir="ltr">${esc(phone)}</bdi>` : 'بلا رقم هاتف'}</p>
+      ${h.unread.map(j => part(j, 'محجوز ' + since(j.claimedAt), button('finish', j.n, 'مكتمل', 'primary') + button('release', j.n, 'إتاحة'))).join('')}
+      ${h.read.map(j => part(j, 'مكتمل ' + since(j.doneAt), button('undo', j.n, 'تراجع'))).join('')}
+      <div class="actions">${members[id] ? '<button class="btn danger" data-act="remove">إزالة من الختمة</button>' : ''}<button class="btn plain" data-act="close">إغلاق</button></div></div>`;
+  }
+  const scrolled = root.querySelector('.sheet')?.scrollTop;
+  screen(header('إدارة الختمة', 'للمنظِّم فقط', '#/k/' + code) + `<div class="body manage">${people.map(card).join('') || '<p class="muted center">لم يحجز أحد غيرك جزءًا بعد</p>'}</div>
+    ${open ? '<footer><button class="btn danger" data-act="shut">إغلاق الختمة</button></footer>' : ''}${sheet}`, {
+    select: id => { ui.selected = id; ui.redraw(); },
+    close: () => { ui.selected = null; ui.redraw(); },
     nudge: id => {
-      const n = juzBy(id, 'taken');
-      const about = n.length ? `تذكير بقراءة ${n.length === 1 ? 'الجزء' : n.length === 2 ? 'الجزأين' : 'الأجزاء'} ${n.join('، ')} من «${k.title}».` : `تذكير بختمة «${k.title}»، اختر جزءًا إن تيسّر لك.`;
-      whatsapp(`السلام عليكم ${members[id].name}\n${about}\nتقبّل الله منك.\n${link(code)}`, phones[id].phone);
+      const n = holders[id].unread;
+      const left = n.length === 1 ? 'الجزء ' + ar(n[0].n) : n.length === 2 ? `الجزآن ${ar(n[0].n)} و${ar(n[1].n)}` : 'الأجزاء ' + numbers(n);
+      const message = `السلام عليكم ${holders[id].name}\nبقي لك في «${k.title}»: ${left}.\n${k.endDate ? `موعد الختمة: ${dateText(k.endDate)}.\n` : ''}بعد القراءة، يُسجَّل الإتمام من هنا:\n${link(code)}\nتقبّل الله منك.`;
+      whatsapp(message, phones[id]?.phone); // Without a number, WhatsApp asks whom to send it to.
     },
+    finish: n => act(() => data.finish(code, n)),
+    undo: n => act(() => data.undo(code, n)),
     release: n => confirm(`إتاحة الجزء ${ar(n)} لغير صاحبه؟`) && act(() => data.release(code, n)),
-    remove: id => confirm(`إزالة ${members[id].name}؟ لن يستطيع العودة من هذا الجهاز.`) && act(() => data.removeMember(code, id, juz)),
+    remove: () => confirm(`إزالة ${holders[ui.selected].name}؟ لن يستطيع العودة من هذا الجهاز.`) && act(() => data.removeMember(code, ui.selected, juz)),
     shut: () => confirm('إغلاق الختمة؟ لا يمكن التراجع.') && act(() => data.closeKhatma(code))
   });
-  root.querySelectorAll('details').forEach(d => d.ontoggle = () => { ui.folded[d.dataset.k] = !d.open; });
+  if (scrolled) root.querySelector('.sheet')?.scrollTo(0, scrolled);
 }
 
 function remind(code, s) {
   const { khatma: k, juz } = s;
   const booked = Object.keys(juz).length; // Everyone's parts, read or not.
   const done = Object.values(juz).filter(j => j.status === 'done').length;
-  const message = `السلام عليكم ورحمة الله\nفي «${k.title}»:\n• المحجوز: ${ar(booked)} من ٣٠\n• المتاح: ${ar(30 - booked)} من ٣٠\n${booked ? `• المقروء: ${ar(done)} من ${ar(booked)}\n` : ''}ومن حجز جزءًا فلا ينسَ قراءته، تقبّل الله منكم.\nرابط هذه الختمة:\n${link(code)}\nالتطبيق:\n${location.origin}`;
+  const unread = booked - done, free = 30 - booked;
+  const ask = [unread && 'من حجز جزءًا فلا ينسَ قراءته', free && 'من تيسّر له فليختر جزءًا متاحًا'].filter(Boolean).join('، و');
+  const message = `السلام عليكم ورحمة الله\n«${k.title}»${k.endDate ? `، وموعدها ${dateText(k.endDate)}` : ''}:\n• قُرئ: ${ar(done)} من ٣٠\n• محجوز ولم يُقرأ: ${ar(unread)}\n• متاح: ${ar(free)}\n${ask ? ask + ':\n' : ''}${link(code)}\nتقبّل الله منكم.`;
   screen(header('تذكير', 'راجِع الرسالة قبل إرسالها', '#/k/' + code) + `<div class="body"><div class="bubble">${esc(message)}</div><p class="muted">لا تَذكر الرسالة أسماء المتأخرين.</p></div>
     <footer><button class="btn whatsapp" data-act="send">فتح واتساب</button></footer>`, { send: () => whatsapp(message) });
 }
