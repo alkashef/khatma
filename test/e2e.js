@@ -91,8 +91,14 @@ const shot = process.env.SHOTS;
   for (const part of ['المحجوز: ٢ من ٣٠', 'المتاح: ٢٨ من ٣٠', 'المقروء: ١ من ٢', `http://localhost:5000/#/join/${code}\n`, 'التطبيق:\nhttp://localhost:5000']) if (!reminder.includes(part)) throw new Error('reminder lacks ' + part);
   await snap(a, '5-remind');
   await a.goBack();
-  await a.getByText('إدارة').click(); await a.waitForSelector('text=المشاركون'); await snap(a, '6-manage');
+  await a.getByText('إدارة').click(); const person = name => a.locator('.manage .card', { hasText: name });
+  await person('مريم').waitFor(); await snap(a, '6-manage');
+  // The organizer marks a part read, corrects it, then makes it available again.
+  await person('مريم').getByRole('button', { name: 'تعديل' }).click();
+  await press(a, 'مكتمل'); await state(b, 5, 'done'); await snap(a, '6-panel');
+  await press(a, 'تراجع'); await state(b, 5, 'taken');
   await press(a, 'إتاحة');
+  await a.waitForSelector('text=لم يحجز أحد غيرك جزءًا بعد'); // Only people with parts are listed.
   await a.goto(`http://localhost:5000/#/k/${code}`);
   await state(b, 5, 'free');
 
@@ -107,29 +113,35 @@ const shot = process.env.SHOTS;
   await press(m, 'انضمام');
   await state(m, 1, 'free');
   await a.getByText('إدارة').click();
-  await a.waitForSelector('text=+447700900123');
-  const pendingSection = a.locator('details[data-k="pending"]');
-  await pendingSection.locator('summary').click();
+  await a.waitForSelector('text=لم يحجز أحد غيرك جزءًا بعد');
   await juz(m, 9).click(); await press(m, 'أحجز هذا الجزء');
-  await a.waitForSelector('text=أجزاء لم تكتمل (١)');
-  if (await pendingSection.getAttribute('open') !== null) throw new Error('folded section reopened on live update');
+  await person('خالد').getByRole('button', { name: 'تعديل' }).click();
+  await a.waitForSelector('text=+447700900123');
+  await press(a, 'إغلاق');
   await a.evaluate(() => { window.open = u => { window.sent = u; }; });
   await press(a, 'تذكير');
   const sent = await a.evaluate(() => window.sent);
   if (!sent.startsWith('https://wa.me/447700900123?text=')) throw new Error('bad reminder link ' + sent);
   if (!decodeURIComponent(sent).includes('تذكير بقراءة الجزء ٩')) throw new Error('reminder lacks the juz');
-  await juz(m, 9).click(); await press(m, 'التخلي عن الجزء');
-  await state(m, 9, 'free');
+  await person('خالد').getByRole('button', { name: 'تعديل' }).click();
   await m.getByText('رقم هاتفك').click();
   await m.waitForSelector('#phone');
   if (await m.inputValue('#phone') !== '+447700900123') throw new Error('number not prefilled');
   await press(m, 'حذف الرقم');
   await a.waitForSelector('text=+447700900123', { state: 'detached' });
+  await juz(m, 9).click(); await press(m, 'التخلي عن الجزء');
+  await state(m, 9, 'free');
+  await a.locator('.sheet').waitFor({ state: 'detached' });
   await a.goto(`http://localhost:5000/#/k/${code}`);
   await state(a, 5, 'free');
 
   for (let n = 1; n <= 30; n++) {
     if (n === 7) continue;
+    if (n === 12) {
+      await juz(b, n).click(); await press(b, 'أحجز هذا الجزء'); await state(b, n, 'taken');
+      await juz(b, n).click(); await press(b, 'أتممت القراءة'); await state(a, n, 'done');
+      continue;
+    }
     await juz(a, n).click(); await press(a, 'أحجز هذا الجزء'); await state(a, n, 'taken');
     await juz(a, n).click(); await press(a, 'أتممت القراءة');
     if (n < 30) await state(a, n, 'done');
@@ -150,7 +162,7 @@ const shot = process.env.SHOTS;
   }
 
   await a.goto(`http://localhost:5000/#/k/${code}/manage`);
-  await a.locator('.manage .card', { hasText: 'مريم' }).getByRole('button', { name: 'إزالة' }).click();
+  await person('مريم').getByRole('button', { name: 'تعديل' }).click(); await press(a, 'إزالة من الختمة');
   await b.waitForURL(/join/);
   await b.fill('#name', 'مريم'); await press(b, 'انضمام');
   await b.waitForSelector('text=هذا الإجراء غير مسموح');

@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { doc, setDoc, getDoc, getDocs, updateDoc, deleteDoc, collection, serverTimestamp, writeBatch, deleteField } from 'firebase/firestore';
 
 const K = 'khatmas/ABCD2345';
 let env, owner, ann, bob, stranger;
@@ -38,6 +38,12 @@ test('one holder per juz', async () => {
   await assertFails(setDoc(doc(bob, K + '/juz/6'), claim('bob', 'آن')));
   await assertFails(setDoc(doc(stranger, K + '/juz/6'), claim('stranger', 'x')));
   await assertFails(updateDoc(doc(ann, K + '/juz/5'), { status: 'done' }));
+  // The organizer may mark it read and correct that, but not hand it to someone else.
+  await assertSucceeds(updateDoc(doc(owner, K + '/juz/5'), { status: 'done', doneAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(bob, K + '/juz/5'), { status: 'taken', doneAt: deleteField() }));
+  await assertSucceeds(updateDoc(doc(owner, K + '/juz/5'), { status: 'taken', doneAt: deleteField() }));
+  await assertFails(updateDoc(doc(owner, K + '/juz/5'), { uid: 'owner' }));
+  await assertFails(updateDoc(doc(owner, K + '/juz/5'), { status: 'done', doneAt: serverTimestamp(), name: 'x' }));
   await assertFails(updateDoc(doc(ann, K + '/juz/5'), { status: 'done', doneAt: 'x' }));
   await assertFails(updateDoc(doc(ann, K + '/juz/5'), { status: 'taken', doneAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(doc(ann, K + '/juz/5'), { status: 'done', doneAt: serverTimestamp() }));
@@ -80,6 +86,7 @@ test('organizer powers', async () => {
   await assertSucceeds(updateDoc(doc(owner, K), { status: 'closed' }));
   await assertFails(setDoc(doc(ann, K + '/juz/8'), claim('ann', 'آن')));
   await assertFails(updateDoc(doc(ann, K + '/juz/5'), { status: 'taken' }));
+  await assertFails(updateDoc(doc(owner, K + '/juz/5'), { status: 'taken', doneAt: deleteField() }));
 });
 
 test('only the organizer deletes a khatma', async () => {

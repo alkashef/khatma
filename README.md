@@ -1,6 +1,6 @@
 # ختمة
 
-An Arabic (RTL) web app for completing the Quran as a group: one invite link, 30 juz', each member reserves and marks their own. Members may add a phone number that only the organizer sees; only the organizer can delete a khatma.
+An Arabic (RTL) web app for completing the Quran as a group: one invite link, 30 juz', each member reserves and marks their own. The organizer can also mark a part completed for its holder. Members may add a phone number that only the organizer sees; only the organizer can delete a khatma.
 Runs on Firebase Hosting, Firestore and anonymous sign-in.
 
 ## Layout
